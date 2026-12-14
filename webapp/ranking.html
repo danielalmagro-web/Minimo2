@@ -4,6 +4,15 @@
 <body>
   <h1>Ranking</h1>
   <p><a href="index.html">Inicio</a> | <a href="tienda.html">Tienda</a></p>
+  <label for="nivel">Nivel</label>
+  <select id="nivel">
+    <option value="0">Todos los niveles</option>
+    <option value="1">1 · IO</option>
+    <option value="2">2 · PP</option>
+    <option value="3">3 · SO</option>
+    <option value="4">4 · DSA</option>
+    <option value="5">5 · EA</option>
+  </select>
   <button id="cargar" type="button">Actualizar ranking</button>
   <ol id="resultados"></ol>
   <p id="mensaje" role="status"></p>

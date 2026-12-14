@@ -153,3 +153,19 @@ dd { margin: 0; }
   border-left: 4px solid var(--naranja);
 }
 #jugador { font-weight: 600; color: var(--azul); }
+
+/* Progreso por niveles (perfil) */
+ul.niveles { list-style: none; padding: 0; display: grid; gap: 8px; }
+ul.niveles li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-left: 6px solid var(--azul);
+  border-radius: var(--radio);
+}
+ul.niveles li.aprobado { border-left-color: var(--ok); }
+ul.niveles li.bloqueado { color: var(--gris); background: #f3f4f6; border-left-color: var(--gris); }
+ul.niveles li span { color: var(--gris); }
