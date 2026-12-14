@@ -31,6 +31,8 @@ import retrofit2.Response;
  * Partida de Exam Rush con estilo de juego: el estudiante (abajo) se mueve arrastrando el dedo,
  * recoge libros (+10) y esquiva distracciones (-5) durante 45 segundos.
  * Se juega un nivel (asignatura) elegido en el mapa de niveles (LevelsActivity).
+ * La dificultad viene del backend (GET /niveles): cada nivel dura menos, cae más cosas, hay más
+ * distracciones y todo va más rápido. Además, dentro de la partida la velocidad va subiendo.
  *
  * Antes de empezar el nivel se elige UNA ventaja del inventario (en LevelsActivity), que se gasta
  * al guardar la partida. Los objetos de la tienda NO dan puntos, dan ventajas:
@@ -39,8 +41,9 @@ import retrofit2.Response;
  *  - Cuaderno técnico    -> escudo: ignora la primera distracción que te toque
  */
 public class GameActivity extends AppCompatActivity {
-    private static final int DURACION_BASE = 45;
     private static final int FRAME_MS = 40;
+    private static final float CAIDA_BASE = 0.012f;      // parte de la pantalla que baja cada frame a velocidad x1
+    private static final float ACELERACION = 0.5f;       // al final del examen todo cae un 50 % más rápido
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
@@ -102,7 +105,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void empezar() {
-        duracionTotal = DURACION_BASE + (cafe ? 10 : 0);
+        duracionTotal = nivel.duracionSegundos + (cafe ? 10 : 0);
         timeLeft = duracionTotal;
         score = 0; ticks = 0; items.clear();
         running = true;
@@ -114,7 +117,9 @@ public class GameActivity extends AppCompatActivity {
             if (!running || finished) return;
             ticks++;
             if (ticks % (1000 / FRAME_MS) == 0 && --timeLeft <= 0) { terminar(); return; }
-            if (random.nextInt(100) < 9) items.add(new Item(random.nextFloat(), random.nextInt(100) < 60));
+            // Cuántas cosas caen y cuántas son distracciones depende del nivel
+            if (random.nextFloat() < nivel.itemsPorSegundo * FRAME_MS / 1000f)
+                items.add(new Item(random.nextFloat(), random.nextInt(100) >= nivel.probDistraccion));
             mover();
             actualizarHud();
             view.invalidate();
@@ -124,13 +129,19 @@ public class GameActivity extends AppCompatActivity {
 
     private boolean apuntesActivos() { return apuntes && duracionTotal - timeLeft < 10; }
 
+    /** Velocidad de caída: la del nivel, y sube poco a poco hasta +50 % al final del examen. */
+    private float velocidadActual() {
+        float transcurrido = (duracionTotal - timeLeft) / (float) duracionTotal;
+        return (float) nivel.velocidad * (1 + ACELERACION * transcurrido);
+    }
+
     private void mover() {
         float w = view.getWidth(), h = view.getHeight();
         if (w == 0) return;
         RectF jugador = view.playerRect();
         for (Iterator<Item> it = items.iterator(); it.hasNext(); ) {
             Item item = it.next();
-            item.y += h * 0.012f;
+            item.y += h * CAIDA_BASE * velocidadActual();
             float cx = item.x * w;
             if (RectF.intersects(jugador, new RectF(cx - 40, item.y - 40, cx + 40, item.y + 40))) {
                 if (item.libro) score += apuntesActivos() ? 20 : 10;
@@ -144,7 +155,8 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void actualizarHud() {
-        StringBuilder sb = new StringBuilder(nivel.codigo + "  ·  ⏱ " + timeLeft + " s    ⭐ " + score + " puntos");
+        StringBuilder sb = new StringBuilder(nivel.codigo + "  ·  ⏱ " + timeLeft + " s    ⭐ " + score + " / " + nivel.puntosParaDiez + " puntos");
+        sb.append(String.format(java.util.Locale.ROOT, "    🚀 x%.1f", velocidadActual()));
         if (cafe) sb.append("\n☕ +10 s");
         if (apuntesActivos()) sb.append("\n📘 libros x2");
         if (escudo) sb.append("\n🛡 escudo listo");
