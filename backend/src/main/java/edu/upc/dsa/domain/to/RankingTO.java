@@ -5,14 +5,16 @@ public class RankingTO {
     private int puesto;
     private String nombre;
     private int puntuacion;
+    private int nivel;
 
     public RankingTO() {
     }
 
-    public RankingTO(int puesto, String nombre, int puntuacion) {
+    public RankingTO(int puesto, String nombre, int puntuacion, int nivel) {
         this.puesto = puesto;
         this.nombre = nombre;
         this.puntuacion = puntuacion;
+        this.nivel = nivel;
     }
 
     public int getPuesto() { return puesto; }
@@ -23,4 +25,7 @@ public class RankingTO {
 
     public int getPuntuacion() { return puntuacion; }
     public void setPuntuacion(int puntuacion) { this.puntuacion = puntuacion; }
+
+    public int getNivel() { return nivel; }
+    public void setNivel(int nivel) { this.nivel = nivel; }
 }

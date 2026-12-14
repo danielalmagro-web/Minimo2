@@ -1,6 +1,12 @@
 package edu.upc.dsa.domain.requests;
 
+import io.swagger.annotations.ApiModel;
+
+import javax.xml.bind.annotation.XmlRootElement;
+
 /** Datos para registrarse. La contraseña se escribe dos veces (password y password2). */
+@XmlRootElement
+@ApiModel(value = "RegistroRequest", description = "Datos de registro de un jugador")
 public class RegistroRequest {
     private String nombre;
     private String email;

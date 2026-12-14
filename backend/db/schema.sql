@@ -54,6 +54,22 @@ CREATE TABLE IF NOT EXISTS Partida (
     CONSTRAINT fk_partida_jugador FOREIGN KEY (jugadorId) REFERENCES Jugador(id) ON DELETE CASCADE
 );
 
+-- Niveles (iteración 3): cada partida es de un nivel/asignatura y da estrellas y monedas
+ALTER TABLE Partida ADD COLUMN IF NOT EXISTS nivel     INT NOT NULL DEFAULT 1;
+ALTER TABLE Partida ADD COLUMN IF NOT EXISTS estrellas INT NOT NULL DEFAULT 0;
+ALTER TABLE Partida ADD COLUMN IF NOT EXISTS monedas   INT NOT NULL DEFAULT 0;
+
+-- Mejor resultado de cada jugador en cada nivel (una fila por jugador y nivel)
+CREATE TABLE IF NOT EXISTS Progreso (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    jugadorId  INT    NOT NULL,
+    nivel      INT    NOT NULL,
+    mejorNota  DOUBLE NOT NULL,
+    estrellas  INT    NOT NULL,
+    UNIQUE (jugadorId, nivel),
+    CONSTRAINT fk_progreso_jugador FOREIGN KEY (jugadorId) REFERENCES Jugador(id) ON DELETE CASCADE
+);
+
 -- Mismas tablas en la base de datos de los tests
 USE examrush_test;
 
@@ -95,4 +111,20 @@ CREATE TABLE IF NOT EXISTS Partida (
     notaExamen       DOUBLE       NOT NULL,
     fecha            VARCHAR(20)  NOT NULL,
     CONSTRAINT fk_partida_jugador FOREIGN KEY (jugadorId) REFERENCES Jugador(id) ON DELETE CASCADE
+);
+
+-- Niveles (iteración 3): cada partida es de un nivel/asignatura y da estrellas y monedas
+ALTER TABLE Partida ADD COLUMN IF NOT EXISTS nivel     INT NOT NULL DEFAULT 1;
+ALTER TABLE Partida ADD COLUMN IF NOT EXISTS estrellas INT NOT NULL DEFAULT 0;
+ALTER TABLE Partida ADD COLUMN IF NOT EXISTS monedas   INT NOT NULL DEFAULT 0;
+
+-- Mejor resultado de cada jugador en cada nivel (una fila por jugador y nivel)
+CREATE TABLE IF NOT EXISTS Progreso (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    jugadorId  INT    NOT NULL,
+    nivel      INT    NOT NULL,
+    mejorNota  DOUBLE NOT NULL,
+    estrellas  INT    NOT NULL,
+    UNIQUE (jugadorId, nivel),
+    CONSTRAINT fk_progreso_jugador FOREIGN KEY (jugadorId) REFERENCES Jugador(id) ON DELETE CASCADE
 );

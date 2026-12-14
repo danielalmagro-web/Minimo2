@@ -5,6 +5,9 @@ import edu.upc.dsa.domain.models.Jugador;
 import edu.upc.dsa.domain.models.Nivel;
 import edu.upc.dsa.domain.models.Objeto;
 import edu.upc.dsa.domain.models.Partida;
+import edu.upc.dsa.domain.models.Progreso;
+import edu.upc.dsa.domain.to.NivelProgresoTO;
+import edu.upc.dsa.domain.to.ProgresoTO;
 import edu.upc.dsa.domain.to.RankingTO;
 import edu.upc.dsa.exceptions.*;
 import edu.upc.dsa.orm.FactorySession;
@@ -13,10 +16,12 @@ import edu.upc.dsa.orm.dao.IInventarioDAO;
 import edu.upc.dsa.orm.dao.IJugadorDAO;
 import edu.upc.dsa.orm.dao.IObjetoDAO;
 import edu.upc.dsa.orm.dao.IPartidaDAO;
+import edu.upc.dsa.orm.dao.IProgresoDAO;
 import edu.upc.dsa.orm.dao.InventarioDAOImpl;
 import edu.upc.dsa.orm.dao.JugadorDAOImpl;
 import edu.upc.dsa.orm.dao.ObjetoDAOImpl;
 import edu.upc.dsa.orm.dao.PartidaDAOImpl;
+import edu.upc.dsa.orm.dao.ProgresoDAOImpl;
 import edu.upc.dsa.util.PasswordUtils;
 import edu.upc.dsa.util.Validaciones;
 import org.apache.log4j.Logger;
@@ -34,7 +39,7 @@ import java.util.Map;
  * Lógica del juego con los datos guardados en MariaDB (a través de los DAO del ORM).
  * Es un Singleton: toda la aplicación comparte la misma instancia.
  *
- * Las operaciones que cambian varias tablas a la vez (comprar, devolver) se hacen en una
+ * Las operaciones que cambian varias tablas a la vez (comprar, devolver, guardar una partida) se hacen en una
  * transacción: o se guarda todo o, si algo falla, rollback y no se guarda nada.
  */
 public class ExamRushManagerImpl implements ExamRushManager {
@@ -45,12 +50,14 @@ public class ExamRushManagerImpl implements ExamRushManager {
     private final IObjetoDAO objetoDAO;
     private final IInventarioDAO inventarioDAO;
     private final IPartidaDAO partidaDAO;
+    private final IProgresoDAO progresoDAO;
 
     private ExamRushManagerImpl() {
         this.jugadorDAO = new JugadorDAOImpl();
         this.objetoDAO = new ObjetoDAOImpl();
         this.inventarioDAO = new InventarioDAOImpl();
         this.partidaDAO = new PartidaDAOImpl();
+        this.progresoDAO = new ProgresoDAOImpl();
     }
 
     public static synchronized ExamRushManager getInstance() {
@@ -244,37 +251,82 @@ public class ExamRushManagerImpl implements ExamRushManager {
     // ---------------------------------------------------------------- Partidas y ranking
 
     @Override
-    public synchronized Partida registrarPartida(int jugadorId, int puntuacion, int duracionSegundos)
-            throws DatosIncorrectosException, JugadorNotFoundException {
-        logger.info("registrarPartida(jugador=" + jugadorId + ", puntuacion=" + puntuacion + ")");
+    public synchronized Partida registrarPartida(int jugadorId, int nivel, int puntuacion, int duracionSegundos)
+            throws DatosIncorrectosException, JugadorNotFoundException, NivelNotFoundException, OperacionNoPermitidaException {
+        logger.info("registrarPartida(jugador=" + jugadorId + ", nivel=" + nivel + ", puntuacion=" + puntuacion + ")");
         Validaciones.validarId(jugadorId, "jugadorId");
         Validaciones.validarPuntuacion(puntuacion);
         if (duracionSegundos < 1 || duracionSegundos > 300)
             throw new DatosIncorrectosException("La duración debe estar entre 1 y 300 segundos.");
         this.getJugador(jugadorId);
+        Nivel n = this.getNivel(nivel);
+        if (!this.estaDesbloqueado(jugadorId, nivel)) {
+            logger.warn("nivel bloqueado " + nivel + " para el jugador " + jugadorId);
+            throw new OperacionNoPermitidaException("El nivel " + nivel + " (" + n.getCodigo() + ") está bloqueado: aprueba antes el examen de "
+                    + this.getNivel(nivel - 1).getCodigo() + ".");
+        }
 
+        double nota = Niveles.calcularNota(n, puntuacion);
+        int estrellas = Niveles.calcularEstrellas(nota);
         String fecha = new SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date());
-        Partida p = new Partida(0, jugadorId, puntuacion, duracionSegundos, calcularNota(puntuacion), fecha);
+        Partida p = new Partida(0, jugadorId, nivel, puntuacion, duracionSegundos, nota, estrellas, fecha);
+
+        // Se guarda la partida y, si es el mejor resultado en ese nivel, el progreso: todo junto
         Session session = null;
         try {
             session = FactorySession.openSession();
+            session.beginTransaction();
             this.partidaDAO.addPartida(session, p);
+            Progreso progreso = this.progresoDAO.getProgreso(session, jugadorId, nivel);
+            if (progreso == null) {
+                this.progresoDAO.addProgreso(session, new Progreso(jugadorId, nivel, nota, estrellas));
+            } else if (nota > progreso.getMejorNota()) {
+                progreso.setMejorNota(nota);
+                progreso.setEstrellas(estrellas);
+                this.progresoDAO.updateProgreso(session, progreso);
+            }
+            session.commit();
+        } catch (RuntimeException e) {
+            if (session != null) session.rollback();
+            throw e;
         } finally {
             if (session != null) session.close();
         }
+        logger.info("partida guardada " + p);
         return p;
     }
 
-    /**
-     * Regla provisional para pasar de puntos a nota de examen.
-     * 0-39 -> 0 · 40-59 -> 5 · 60-79 -> 7 · 80-99 -> 9 · 100 o más -> 10
-     */
-    public static double calcularNota(int puntuacion) {
-        if (puntuacion >= 100) return 10.0;
-        if (puntuacion >= 80) return 9.0;
-        if (puntuacion >= 60) return 7.0;
-        if (puntuacion >= 40) return 5.0;
-        return 0.0;
+    /** El nivel 1 siempre se puede jugar; los demás, si se ha aprobado el anterior. */
+    private boolean estaDesbloqueado(int jugadorId, int nivel) {
+        if (nivel <= 1) return true;
+        Nivel anterior = Niveles.getNivel(nivel - 1);
+        for (Progreso pr : this.progresoDAO.getProgresoByJugador(jugadorId)) {
+            if (pr.getNivel() == nivel - 1) return Niveles.aprobado(anterior, pr.getMejorNota());
+        }
+        return false;
+    }
+
+    @Override
+    public ProgresoTO getProgreso(int jugadorId) throws JugadorNotFoundException {
+        this.getJugador(jugadorId);
+        Map<Integer, Progreso> porNivel = new HashMap<>();
+        for (Progreso pr : this.progresoDAO.getProgresoByJugador(jugadorId)) porNivel.put(pr.getNivel(), pr);
+
+        ProgresoTO to = new ProgresoTO(jugadorId);
+        boolean desbloqueado = true;            // el nivel 1 siempre
+        int estrellasTotales = 0;
+        for (Nivel n : Niveles.getNiveles()) {
+            Progreso pr = porNivel.get(n.getNumero());
+            double mejorNota = pr == null ? 0 : pr.getMejorNota();
+            int estrellas = pr == null ? 0 : pr.getEstrellas();
+            boolean aprobado = pr != null && Niveles.aprobado(n, mejorNota);
+            to.getNiveles().add(new NivelProgresoTO(n, mejorNota, estrellas, aprobado, desbloqueado));
+            if (desbloqueado) to.setNivelMaximo(n.getNumero());
+            estrellasTotales += estrellas;
+            desbloqueado = desbloqueado && aprobado;   // el siguiente solo si se aprueba este
+        }
+        to.setEstrellasTotales(estrellasTotales);
+        return to;
     }
 
     @Override
@@ -293,8 +345,24 @@ public class ExamRushManagerImpl implements ExamRushManager {
 
     @Override
     public List<RankingTO> getRanking(int limite) throws DatosIncorrectosException {
-        if (limite < 1 || limite > 100) throw new DatosIncorrectosException("El límite debe estar entre 1 y 100.");
         List<Partida> ordenadas = this.partidaDAO.getPartidas();
+        return this.ranking(ordenadas, limite);
+    }
+
+    /** Ranking de un nivel (nivel 0 = todos los niveles). */
+    @Override
+    public List<RankingTO> getRanking(int limite, int nivel) throws DatosIncorrectosException, NivelNotFoundException {
+        if (nivel == 0) return this.getRanking(limite);
+        this.getNivel(nivel);
+        List<Partida> delNivel = new ArrayList<>();
+        for (Partida p : this.partidaDAO.getPartidas()) {
+            if (p.getNivel() == nivel) delNivel.add(p);
+        }
+        return this.ranking(delNivel, limite);
+    }
+
+    private List<RankingTO> ranking(List<Partida> ordenadas, int limite) throws DatosIncorrectosException {
+        if (limite < 1 || limite > 100) throw new DatosIncorrectosException("El límite debe estar entre 1 y 100.");
         Collections.sort(ordenadas, new Comparator<Partida>() {
             @Override
             public int compare(Partida a, Partida b) {
@@ -312,7 +380,7 @@ public class ExamRushManagerImpl implements ExamRushManager {
             }
             String nombre = nombres.get(p.getJugadorId());
             if (nombre == null) continue;
-            ranking.add(new RankingTO(ranking.size() + 1, nombre, p.getPuntuacion()));
+            ranking.add(new RankingTO(ranking.size() + 1, nombre, p.getPuntuacion(), p.getNivel()));
         }
         return ranking;
     }
@@ -329,6 +397,7 @@ public class ExamRushManagerImpl implements ExamRushManager {
     @Override
     public synchronized void clear() {
         // Primero las tablas que apuntan a otras (claves foráneas)
+        this.progresoDAO.clear();
         this.inventarioDAO.clear();
         this.partidaDAO.clear();
         this.objetoDAO.clear();

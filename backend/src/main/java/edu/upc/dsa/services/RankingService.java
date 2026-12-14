@@ -31,16 +31,19 @@ public class RankingService {
     }
 
     @GET
-    @ApiOperation(value = "Consultar el ranking", notes = "Ordenado por puntuación, de mayor a menor")
+    @ApiOperation(value = "Consultar el ranking",
+            notes = "Ordenado por puntuación, de mayor a menor. Con ?nivel=N solo las partidas de ese nivel")
     @ApiResponses(value = {
             @ApiResponse(code = 200, message = "Ranking", response = RankingTO.class, responseContainer = "List"),
-            @ApiResponse(code = 400, message = "Límite no válido", response = ErrorTO.class)
+            @ApiResponse(code = 400, message = "Límite no válido", response = ErrorTO.class),
+            @ApiResponse(code = 404, message = "Nivel inexistente", response = ErrorTO.class)
     })
     @Path("/")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response getRanking(@QueryParam("limite") @DefaultValue("10") int limite) {
+    public Response getRanking(@QueryParam("limite") @DefaultValue("10") int limite,
+                               @QueryParam("nivel") @DefaultValue("0") int nivel) {
         try {
-            List<RankingTO> ranking = this.em.getRanking(limite);
+            List<RankingTO> ranking = this.em.getRanking(limite, nivel);
             GenericEntity<List<RankingTO>> entity = new GenericEntity<List<RankingTO>>(ranking) {};
             return Response.status(200).entity(entity).build();
         } catch (ExamRushException e) {

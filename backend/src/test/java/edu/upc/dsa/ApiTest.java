@@ -121,15 +121,33 @@ public class ApiTest {
         r = llamar("POST", "tienda/devoluciones", "{\"jugadorId\":1,\"objetoId\":1,\"cantidad\":1}");
         Assert.assertEquals("409", r[0]);
 
-        // Partida y ranking
-        r = llamar("POST", "partidas", "{\"jugadorId\":1,\"puntuacion\":85,\"duracionSegundos\":45}");
+        // Partida (nivel 1: 300 puntos = 10) y ranking
+        r = llamar("POST", "partidas", "{\"jugadorId\":1,\"nivel\":1,\"puntuacion\":270,\"duracionSegundos\":45}");
         Assert.assertEquals("201", r[0]);
         contiene(r[1], "\"notaExamen\":9.0");
+        contiene(r[1], "\"estrellas\":3");
+
+        // Sin "nivel" (versiones anteriores del juego) cuenta como nivel 1
+        r = llamar("POST", "partidas", "{\"jugadorId\":1,\"puntuacion\":150,\"duracionSegundos\":45}");
+        Assert.assertEquals("201", r[0]);
+        contiene(r[1], "\"nivel\":1");
+        contiene(r[1], "\"notaExamen\":5.0");
+
+        // Nivel 3 bloqueado (todavía no ha aprobado PP) -> 409
+        r = llamar("POST", "partidas", "{\"jugadorId\":1,\"nivel\":3,\"puntuacion\":100,\"duracionSegundos\":40}");
+        Assert.assertEquals("409", r[0]);
+
+        r = llamar("GET", "jugadores/1/progreso", null);
+        Assert.assertEquals("200", r[0]);
+        contiene(r[1], "\"nivelMaximo\":2");
+        contiene(r[1], "\"niveles\":[");
 
         r = llamar("GET", "ranking?limite=10", null);
         Assert.assertEquals("200", r[0]);
         Assert.assertTrue(r[1], r[1].trim().startsWith("["));
         contiene(r[1], "\"puesto\":1");
+        Assert.assertEquals("200", llamar("GET", "ranking?limite=10&nivel=1", null)[0]);
+        Assert.assertEquals("404", llamar("GET", "ranking?nivel=9", null)[0]);
 
         r = llamar("GET", "jugadores/1", null);
         Assert.assertEquals("200", r[0]);

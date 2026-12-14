@@ -1,6 +1,12 @@
 package edu.upc.dsa.domain.requests;
 
+import io.swagger.annotations.ApiModel;
+
+import javax.xml.bind.annotation.XmlRootElement;
+
 /** Compra o devolución de un objeto de la tienda. */
+@XmlRootElement
+@ApiModel(value = "MovimientoRequest", description = "Compra o devolución de un objeto")
 public class MovimientoRequest {
     private int jugadorId;
     private int objetoId;

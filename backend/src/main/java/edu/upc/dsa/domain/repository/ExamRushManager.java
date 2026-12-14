@@ -5,13 +5,14 @@ import edu.upc.dsa.domain.models.Jugador;
 import edu.upc.dsa.domain.models.Nivel;
 import edu.upc.dsa.domain.models.Objeto;
 import edu.upc.dsa.domain.models.Partida;
+import edu.upc.dsa.domain.to.ProgresoTO;
 import edu.upc.dsa.domain.to.RankingTO;
 import edu.upc.dsa.exceptions.*;
 
 import java.util.List;
 
 /**
- * Lógica del juego: jugadores, tienda, inventario, partidas y ranking.
+ * Lógica del juego: jugadores, tienda, inventario, niveles, partidas y ranking.
  */
 public interface ExamRushManager {
 
@@ -37,10 +38,12 @@ public interface ExamRushManager {
     Nivel getNivel(int numero) throws NivelNotFoundException;
 
     // Partidas y ranking
-    Partida registrarPartida(int jugadorId, int puntuacion, int duracionSegundos)
-            throws DatosIncorrectosException, JugadorNotFoundException;
+    Partida registrarPartida(int jugadorId, int nivel, int puntuacion, int duracionSegundos)
+            throws DatosIncorrectosException, JugadorNotFoundException, NivelNotFoundException, OperacionNoPermitidaException;
     List<Partida> getPartidas(int jugadorId) throws JugadorNotFoundException;
+    ProgresoTO getProgreso(int jugadorId) throws JugadorNotFoundException;
     List<RankingTO> getRanking(int limite) throws DatosIncorrectosException;
+    List<RankingTO> getRanking(int limite, int nivel) throws DatosIncorrectosException, NivelNotFoundException;
 
     int numJugadores();
     int numObjetos();

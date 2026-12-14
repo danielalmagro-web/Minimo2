@@ -1,6 +1,12 @@
 package edu.upc.dsa.domain.requests;
 
+import io.swagger.annotations.ApiModel;
+
+import javax.xml.bind.annotation.XmlRootElement;
+
 /** Datos para iniciar sesión. */
+@XmlRootElement
+@ApiModel(value = "LoginRequest", description = "Email y contraseña para iniciar sesión")
 public class LoginRequest {
     private String email;
     private String password;

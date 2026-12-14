@@ -6,6 +6,7 @@ import edu.upc.dsa.domain.repository.ExamRushManager;
 import edu.upc.dsa.domain.repository.ExamRushManagerImpl;
 import edu.upc.dsa.domain.to.ErrorTO;
 import edu.upc.dsa.domain.to.JugadorTO;
+import edu.upc.dsa.domain.to.ProgresoTO;
 import edu.upc.dsa.exceptions.ExamRushException;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -21,7 +22,7 @@ import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 import java.util.List;
 
-@Api(value = "/jugadores", description = "Perfil, inventario e historial de un jugador")
+@Api(value = "/jugadores", description = "Perfil, inventario, historial y progreso de un jugador")
 @Path("/jugadores")
 public class JugadoresService {
 
@@ -78,6 +79,23 @@ public class JugadoresService {
             List<Partida> partidas = this.em.getPartidas(id);
             GenericEntity<List<Partida>> entity = new GenericEntity<List<Partida>>(partidas) {};
             return Response.status(200).entity(entity).build();
+        } catch (ExamRushException e) {
+            return Respuestas.error(e);
+        }
+    }
+
+    @GET
+    @ApiOperation(value = "Consultar el progreso por niveles",
+            notes = "Para el mapa de niveles: mejor nota, estrellas y si cada nivel está desbloqueado")
+    @ApiResponses(value = {
+            @ApiResponse(code = 200, message = "Progreso", response = ProgresoTO.class),
+            @ApiResponse(code = 404, message = "Jugador inexistente", response = ErrorTO.class)
+    })
+    @Path("/{id}/progreso")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getProgreso(@PathParam("id") int id) {
+        try {
+            return Response.status(200).entity(this.em.getProgreso(id)).build();
         } catch (ExamRushException e) {
             return Respuestas.error(e);
         }

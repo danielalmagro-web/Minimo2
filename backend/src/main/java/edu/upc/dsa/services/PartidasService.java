@@ -29,11 +29,13 @@ public class PartidasService {
     }
 
     @POST
-    @ApiOperation(value = "Registrar una partida", notes = "Calcula la nota de examen a partir de la puntuación")
+    @ApiOperation(value = "Registrar una partida",
+            notes = "Calcula la nota según los puntos que pide el nivel, las estrellas y guarda el progreso del jugador")
     @ApiResponses(value = {
             @ApiResponse(code = 201, message = "Partida guardada", response = Partida.class),
             @ApiResponse(code = 400, message = "Datos incorrectos", response = ErrorTO.class),
-            @ApiResponse(code = 404, message = "Jugador inexistente", response = ErrorTO.class)
+            @ApiResponse(code = 404, message = "Jugador o nivel inexistente", response = ErrorTO.class),
+            @ApiResponse(code = 409, message = "Nivel bloqueado", response = ErrorTO.class)
     })
     @Path("/")
     @Consumes(MediaType.APPLICATION_JSON)
@@ -41,7 +43,7 @@ public class PartidasService {
     public Response registrarPartida(PartidaRequest r) {
         if (r == null) return Respuestas.error(400, "Faltan los datos de la partida.");
         try {
-            Partida p = this.em.registrarPartida(r.getJugadorId(), r.getPuntuacion(), r.getDuracionSegundos());
+            Partida p = this.em.registrarPartida(r.getJugadorId(), r.getNivel(), r.getPuntuacion(), r.getDuracionSegundos());
             return Response.status(201).entity(p).build();
         } catch (ExamRushException e) {
             return Respuestas.error(e);
