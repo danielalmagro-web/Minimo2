@@ -23,9 +23,24 @@ public class ApiClient : MonoBehaviour
             json => ok(JsonUtility.FromJson<ListaInventario>("{\"items\":" + json + "}").items), error);
     }
 
-    public IEnumerator GuardarPartida(int jugadorId, int puntuacion, int duracion, Action<Partida> ok, Action<string> error)
+    public IEnumerator Niveles(Action<Nivel[]> ok, Action<string> error)
     {
-        var body = JsonUtility.ToJson(new PartidaRequest { jugadorId = jugadorId, puntuacion = puntuacion, duracionSegundos = duracion });
+        yield return Get("niveles", json => ok(JsonUtility.FromJson<ListaNiveles>("{\"items\":" + json + "}").items), error);
+    }
+
+    public IEnumerator Progreso(int jugadorId, Action<Progreso> ok, Action<string> error)
+    {
+        yield return Get("jugadores/" + jugadorId + "/progreso", json => ok(JsonUtility.FromJson<Progreso>(json)), error);
+    }
+
+    /// POST /partidas: el backend calcula la nota del nivel, las estrellas y las monedas, y gasta el objeto elegido.
+    public IEnumerator GuardarPartida(int jugadorId, int nivel, int puntuacion, int duracion, int objetoId,
+                                      Action<Partida> ok, Action<string> error)
+    {
+        var body = JsonUtility.ToJson(new PartidaRequest
+        {
+            jugadorId = jugadorId, nivel = nivel, puntuacion = puntuacion, duracionSegundos = duracion, objetoId = objetoId
+        });
         yield return Post("partidas", body, json => ok(JsonUtility.FromJson<Partida>(json)), error);
     }
 
