@@ -27,6 +27,15 @@ public class PantallaNiveles : MonoBehaviour
 
     public void Ocultar() { panel.gameObject.SetActive(false); }
 
+    /// Desde la pantalla final ("Siguiente nivel" o "Repetir"): se pregunta la ventaja y se juega.
+    public void Jugar(int numero)
+    {
+        panel.gameObject.SetActive(true);
+        Interfaz.Vaciar(columna);
+        Interfaz.Texto(columna, "Cargando...", 28, Color.white, 60);
+        ElegirVentaja(numero);
+    }
+
     void Pintar(Progreso progreso)
     {
         Interfaz.Vaciar(columna);

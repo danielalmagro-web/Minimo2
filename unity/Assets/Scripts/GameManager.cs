@@ -2,7 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// Controla la partida de un nivel: tiempo, puntos, ventaja elegida y guardar el resultado en la API.
-/// Al darle a Play sale el mapa de niveles (PantallaNiveles) y cada nivel tiene su fondo (Fondos).
+/// Al darle a Play sale el mapa de niveles (PantallaNiveles), cada nivel tiene su fondo (Fondos)
+/// y al acabar sale la pantalla final con la nota, las estrellas y las monedas (PantallaResultado).
 /// Mismas reglas que Android: libros +10, distracciones -5, y la dificultad de cada nivel viene
 /// del backend (GET /niveles): duración, cuántas cosas caen, % de distracciones y velocidad.
 public class GameManager : MonoBehaviour
@@ -27,6 +28,7 @@ public class GameManager : MonoBehaviour
     private bool escudo, apuntes;
     private PantallaNiveles pantallaNiveles;
     private Fondos fondos;
+    private PantallaResultado pantallaResultado;
 
     void Awake()
     {
@@ -36,6 +38,8 @@ public class GameManager : MonoBehaviour
         if (pantallaNiveles == null) pantallaNiveles = gameObject.AddComponent<PantallaNiveles>();
         fondos = GetComponent<Fondos>();
         if (fondos == null) fondos = gameObject.AddComponent<Fondos>();
+        pantallaResultado = GetComponent<PantallaResultado>();
+        if (pantallaResultado == null) pantallaResultado = gameObject.AddComponent<PantallaResultado>();
     }
 
     void Start()
@@ -53,6 +57,13 @@ public class GameManager : MonoBehaviour
     {
         textoHud.text = "";
         pantallaNiveles.Mostrar();
+    }
+
+    /// Siguiente nivel o repetir desde la pantalla final
+    public void ElegirNivel(int numero)
+    {
+        textoHud.text = "";
+        pantallaNiveles.Jugar(numero);
     }
 
     public Nivel BuscarNivel(int numero)
@@ -125,9 +136,8 @@ public class GameManager : MonoBehaviour
         StartCoroutine(api.GuardarPartida(jugadorId, NivelActual.numero, puntos, duracionTotal, objetoId,
             p =>
             {
-                textoHud.text = $"Fin del examen de {NivelActual.codigo}. Puntos: {puntos} · Nota: {p.notaExamen} · " +
-                                $"Estrellas: {p.estrellas} · +{p.monedas} monedas";
-                Invoke(nameof(MostrarMapa), 3f);   // a los 3 segundos, vuelta al mapa de niveles
+                textoHud.text = "";
+                pantallaResultado.Mostrar(NivelActual, p);   // nota, estrellas, monedas y botones
             },
             error => { textoHud.text = $"Puntos: {puntos} · {error}"; Invoke(nameof(MostrarMapa), 3f); }));
     }
