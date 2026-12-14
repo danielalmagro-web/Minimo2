@@ -198,7 +198,7 @@ public class GameActivity extends AppCompatActivity {
         Item(float x, boolean libro) { this.x = 0.08f + x * 0.84f; this.libro = libro; }
     }
 
-    /** Dibuja la partida con Canvas: aula de fondo, estudiante, libros y distracciones. */
+    /** Dibuja la partida con Canvas: fondo del nivel, estudiante, libros y distracciones. */
     private class GameView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint emoji = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -221,11 +221,8 @@ public class GameActivity extends AppCompatActivity {
 
         @Override protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
-            // Pizarra y suelo del aula
-            paint.setColor(Color.rgb(28, 64, 52)); canvas.drawRect(0, 0, w, h, paint);
-            paint.setColor(Color.argb(40, 255, 255, 255));
-            for (int i = 1; i < 6; i++) canvas.drawLine(0, h * i / 6f, w, h * i / 6f, paint);
-            paint.setColor(Color.rgb(120, 82, 50)); canvas.drawRect(0, h - 50, w, h, paint);
+            // Fondo del nivel: ping pong, cafetería, biblioteca, pasillo o aula de examen
+            Escenarios.dibujar(canvas, nivel.numero, w, h, paint);
 
             for (Item item : items) canvas.drawText(item.libro ? "📚" : distraccion(item), item.x * w, item.y + 22, emoji);
 
