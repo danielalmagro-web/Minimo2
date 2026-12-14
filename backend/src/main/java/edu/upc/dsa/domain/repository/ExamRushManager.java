@@ -2,6 +2,7 @@ package edu.upc.dsa.domain.repository;
 
 import edu.upc.dsa.domain.models.Inventario;
 import edu.upc.dsa.domain.models.Jugador;
+import edu.upc.dsa.domain.models.Nivel;
 import edu.upc.dsa.domain.models.Objeto;
 import edu.upc.dsa.domain.models.Partida;
 import edu.upc.dsa.domain.to.RankingTO;
@@ -30,6 +31,10 @@ public interface ExamRushManager {
     Inventario devolver(int jugadorId, int objetoId, int cantidad)
             throws DatosIncorrectosException, JugadorNotFoundException, ObjetoNotFoundException, OperacionNoPermitidaException;
     List<Inventario> getInventario(int jugadorId) throws JugadorNotFoundException;
+
+    // Niveles (asignaturas)
+    List<Nivel> getNiveles();
+    Nivel getNivel(int numero) throws NivelNotFoundException;
 
     // Partidas y ranking
     Partida registrarPartida(int jugadorId, int puntuacion, int duracionSegundos)

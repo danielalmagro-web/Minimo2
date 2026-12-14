@@ -160,6 +160,20 @@ public class ApiTest {
     }
 
     @Test
+    public void niveles() throws Exception {
+        String[] r = llamar("GET", "niveles", null);
+        Assert.assertEquals("200", r[0]);
+        Assert.assertTrue(r[1], r[1].trim().startsWith("["));
+        contiene(r[1], "\"codigo\":\"IO\"");
+        contiene(r[1], "\"puntosParaDiez\":800");
+
+        r = llamar("GET", "niveles/3", null);
+        Assert.assertEquals("200", r[0]);
+        contiene(r[1], "\"escenario\":\"Biblioteca\"");
+        Assert.assertEquals("404", llamar("GET", "niveles/9", null)[0]);
+    }
+
+    @Test
     public void swaggerPublicado() throws Exception {
         String[] r = llamar("GET", "swagger.json", null);
         Assert.assertEquals("200", r[0]);

@@ -2,6 +2,7 @@ package edu.upc.dsa.domain.repository;
 
 import edu.upc.dsa.domain.models.Inventario;
 import edu.upc.dsa.domain.models.Jugador;
+import edu.upc.dsa.domain.models.Nivel;
 import edu.upc.dsa.domain.models.Objeto;
 import edu.upc.dsa.domain.models.Partida;
 import edu.upc.dsa.domain.to.RankingTO;
@@ -221,6 +222,23 @@ public class ExamRushManagerImpl implements ExamRushManager {
     public List<Inventario> getInventario(int jugadorId) throws JugadorNotFoundException {
         this.getJugador(jugadorId);
         return this.inventarioDAO.getInventarioByJugador(jugadorId);
+    }
+
+    // ---------------------------------------------------------------- Niveles
+
+    @Override
+    public List<Nivel> getNiveles() {
+        return Niveles.getNiveles();
+    }
+
+    @Override
+    public Nivel getNivel(int numero) throws NivelNotFoundException {
+        Nivel n = Niveles.getNivel(numero);
+        if (n == null) {
+            logger.warn("nivel no encontrado " + numero);
+            throw new NivelNotFoundException("El nivel " + numero + " no existe (hay del 1 al " + Niveles.NUM_NIVELES + ").");
+        }
+        return n;
     }
 
     // ---------------------------------------------------------------- Partidas y ranking
