@@ -1,6 +1,7 @@
 package edu.upc.dsa;
 
 import edu.upc.dsa.domain.to.ErrorTO;
+import edu.upc.dsa.orm.OrmException;
 import org.apache.log4j.Logger;
 
 import javax.ws.rs.WebApplicationException;
@@ -25,6 +26,11 @@ public class MyExceptionMapper implements ExceptionMapper<Exception> {
                     ? "Los datos enviados no tienen el formato correcto (revisa los tipos de cada campo)."
                     : "Petición no válida.";
             return Response.status(status).entity(new ErrorTO(status, mensaje))
+                    .type(MediaType.APPLICATION_JSON).build();
+        }
+        if (ex instanceof OrmException) {
+            logger.error("Error de base de datos", ex);
+            return Response.status(500).entity(new ErrorTO(500, "Error de la base de datos. ¿Está arrancada MariaDB?"))
                     .type(MediaType.APPLICATION_JSON).build();
         }
         logger.error("Error no controlado", ex);

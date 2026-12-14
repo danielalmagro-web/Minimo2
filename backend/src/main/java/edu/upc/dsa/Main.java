@@ -1,5 +1,6 @@
 package edu.upc.dsa;
 
+import edu.upc.dsa.db.DBUtils;
 import edu.upc.dsa.services.CorsFilter;
 import io.swagger.jaxrs.config.BeanConfig;
 import org.apache.log4j.Logger;
@@ -74,6 +75,9 @@ public class Main {
 
     public static void main(String[] args) throws IOException {
         logger.info("Binding REST API to " + BIND_URI);
+        // Los datos se guardan en MariaDB: si no está arrancada se avisa ya al empezar
+        if (DBUtils.isAvailable()) logger.info("Conectado a MariaDB: " + DBUtils.getUrl());
+        else logger.error("No se puede conectar con MariaDB (" + DBUtils.getUrl() + "). Arráncala y ejecuta backend/db/schema.sql");
         final HttpServer server = createServer();
 
         // La web está en la carpeta webapp/ del repositorio (al lado de backend/).

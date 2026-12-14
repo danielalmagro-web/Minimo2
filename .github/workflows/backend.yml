@@ -7,6 +7,19 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Los tests guardan los datos en MariaDB: GitHub Actions arranca una base de datos para ellos
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -14,6 +27,12 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: Ejecutar pruebas HTTP
+      - name: Crear la base de datos (db/schema.sql)
+        working-directory: backend
+        run: |
+          mysql -h 127.0.0.1 -P 3306 -u root -proot < db/schema.sql
+          # Desde GitHub Actions la conexión no llega como 'localhost': se da permiso al usuario desde cualquier host
+          mysql -h 127.0.0.1 -P 3306 -u root -proot -e "CREATE USER IF NOT EXISTS 'examrush'@'%' IDENTIFIED BY 'examrush'; GRANT ALL PRIVILEGES ON examrush.* TO 'examrush'@'%'; GRANT ALL PRIVILEGES ON examrush_test.* TO 'examrush'@'%'; FLUSH PRIVILEGES;"
+      - name: Ejecutar pruebas (gestor, DAO y API por HTTP)
         working-directory: backend
         run: mvn --batch-mode test

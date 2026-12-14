@@ -1,9 +1,11 @@
 package edu.upc.dsa;
 
+import edu.upc.dsa.db.DBUtils;
 import edu.upc.dsa.domain.repository.ExamRushManagerImpl;
 import org.glassfish.grizzly.http.server.HttpServer;
 import org.junit.AfterClass;
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -17,18 +19,25 @@ import java.nio.charset.StandardCharsets;
 /**
  * Arranca el servidor de verdad y prueba la API por HTTP,
  * para comprobar que el JSON que reciben la web y Android es el correcto.
+ * Usa MariaDB (base de datos examrush_test); sin MariaDB sale como "skipped".
  */
 public class ApiTest {
+    static {
+        ConfigBDPruebas.usarBaseDeDatosDeTests();
+    }
+
     private static HttpServer server;
 
     @BeforeClass
     public static void arrancar() throws Exception {
+        Assume.assumeTrue("MariaDB no disponible: se salta el test", DBUtils.isAvailable());
         ExamRushManagerImpl.getInstance().clear();
         server = Main.startServer();
     }
 
     @AfterClass
     public static void parar() {
+        if (server == null) return;
         server.shutdownNow();
         ExamRushManagerImpl.getInstance().clear();
     }

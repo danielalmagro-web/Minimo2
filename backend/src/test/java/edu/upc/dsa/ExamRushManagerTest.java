@@ -1,5 +1,6 @@
 package edu.upc.dsa;
 
+import edu.upc.dsa.db.DBUtils;
 import edu.upc.dsa.domain.models.Inventario;
 import edu.upc.dsa.domain.models.Jugador;
 import edu.upc.dsa.domain.models.Objeto;
@@ -10,18 +11,28 @@ import edu.upc.dsa.domain.to.RankingTO;
 import edu.upc.dsa.exceptions.*;
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Assume;
 import org.junit.Before;
 import org.junit.Test;
 
 import java.util.List;
 
+/**
+ * Tests del gestor con MariaDB (base de datos examrush_test, se vacía en cada test).
+ * Sin MariaDB salen como "skipped".
+ */
 public class ExamRushManagerTest {
+    static {
+        ConfigBDPruebas.usarBaseDeDatosDeTests();
+    }
+
     ExamRushManager em;
     Jugador alex;
     Objeto apuntes;
 
     @Before
     public void setUp() throws Exception {
+        Assume.assumeTrue("MariaDB no disponible: se salta el test", DBUtils.isAvailable());
         this.em = ExamRushManagerImpl.getInstance();
         this.em.clear();
         this.alex = this.em.registrar("Alex", "alex@example.com", "exam1234", "exam1234");
@@ -31,7 +42,7 @@ public class ExamRushManagerTest {
     @After
     public void tearDown() {
         // Es un Singleton: dejamos los datos limpios para el siguiente test
-        this.em.clear();
+        if (this.em != null) this.em.clear();
     }
 
     @Test
