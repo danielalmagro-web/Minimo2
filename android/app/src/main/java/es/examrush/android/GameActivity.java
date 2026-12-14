@@ -17,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -29,6 +30,7 @@ import retrofit2.Response;
 /**
  * Partida de Exam Rush con estilo de juego: el estudiante (abajo) se mueve arrastrando el dedo,
  * recoge libros (+10) y esquiva distracciones (-5) durante 45 segundos.
+ * Se juega un nivel (asignatura) elegido en el mapa de niveles (LevelsActivity).
  *
  * Antes de empezar se consulta el inventario del jugador: los objetos de la tienda
  * NO dan puntos, dan ventajas:
@@ -45,6 +47,7 @@ public class GameActivity extends AppCompatActivity {
     private final List<Item> items = new ArrayList<>();
 
     private long playerId;
+    private Nivel nivel;                 // nivel que se juega (viene del mapa de niveles)
     private TextView hud;
     private GameView view;
     private boolean running, finished;
@@ -60,9 +63,12 @@ public class GameActivity extends AppCompatActivity {
             Toast.makeText(this, "Inicia sesión para jugar.", Toast.LENGTH_LONG).show();
             startActivity(new Intent(this, LoginActivity.class)); finish(); return;
         }
+        String json = getIntent().getStringExtra(LevelsActivity.EXTRA_NIVEL);
+        if (json == null) { startActivity(new Intent(this, LevelsActivity.class)); finish(); return; }
+        nivel = new Gson().fromJson(json, Nivel.class);
         LinearLayout page = Ui.page(this);
         page.setBackgroundColor(Color.rgb(16, 24, 48));
-        var back = Ui.button(this, "Volver"); back.setOnClickListener(v -> finish()); page.addView(back);
+        var back = Ui.button(this, "Volver al mapa"); back.setOnClickListener(v -> finish()); page.addView(back);
         hud = Ui.text(this, "Cargando tus ventajas…"); hud.setTextColor(Color.WHITE); page.addView(hud);
         view = new GameView(this);
         page.addView(view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
@@ -135,7 +141,7 @@ public class GameActivity extends AppCompatActivity {
     }
 
     private void actualizarHud() {
-        StringBuilder sb = new StringBuilder("⏱ " + timeLeft + " s    ⭐ " + score + " puntos");
+        StringBuilder sb = new StringBuilder(nivel.codigo + "  ·  ⏱ " + timeLeft + " s    ⭐ " + score + " puntos");
         if (cafe) sb.append("\n☕ +10 s");
         if (apuntesActivos()) sb.append("\n📘 libros x2");
         if (escudo) sb.append("\n🛡 escudo listo");
@@ -145,7 +151,7 @@ public class GameActivity extends AppCompatActivity {
     private void terminar() {
         running = false; finished = true;
         view.invalidate();
-        ApiProgress.enqueue(this, ApiClient.api().saveMatch(new PartidaRequest(playerId, score, duracionTotal)), new Callback<Partida>() {
+        ApiProgress.enqueue(this, ApiClient.api().saveMatch(new PartidaRequest(playerId, nivel.numero, score, duracionTotal)), new Callback<Partida>() {
             @Override public void onResponse(Call<Partida> call, Response<Partida> response) {
                 if (response.isSuccessful() && response.body() != null)
                     resultado("Puntuación: " + score + "\nNota orientativa: " + response.body().notaExamen);
@@ -160,8 +166,8 @@ public class GameActivity extends AppCompatActivity {
     private void resultado(String mensaje) {
         if (isFinishing() || isDestroyed()) return;
         new AlertDialog.Builder(this).setTitle("¡Examen terminado!").setMessage(mensaje).setCancelable(false)
-                .setPositiveButton("Ver ranking", (d, w) -> { startActivity(new Intent(this, RankingActivity.class)); finish(); })
-                .setNegativeButton("Cerrar", (d, w) -> finish())
+                .setPositiveButton("Mapa de niveles", (d, w) -> finish())
+                .setNegativeButton("Ver ranking", (d, w) -> { startActivity(new Intent(this, RankingActivity.class)); finish(); })
                 .show();
     }
 

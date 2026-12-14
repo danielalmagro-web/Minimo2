@@ -3,6 +3,7 @@
     <application android:theme="@style/AppTheme" android:label="Exam Rush" android:usesCleartextTraffic="true">
         <activity android:name=".RankingActivity" />
         <activity android:name=".ProfileActivity" />
+        <activity android:name=".LevelsActivity" />
         <activity android:name=".GameActivity" />
         <activity android:name=".StoreActivity" />
         <activity android:name=".LoginActivity" />

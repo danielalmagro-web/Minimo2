@@ -20,5 +20,7 @@ public interface ApiService {
     @GET("jugadores/{id}") Call<Jugador> player(@Path("id") long id);
     @GET("jugadores/{id}/partidas") Call<List<Partida>> history(@Path("id") long id);
     @POST("partidas") Call<Partida> saveMatch(@Body PartidaRequest request);
+    @GET("niveles") Call<List<Nivel>> levels();
+    @GET("jugadores/{id}/progreso") Call<Progreso> progress(@Path("id") long id);
     @GET("ranking") Call<List<Ranking>> ranking(@Query("limite") int limit);
 }

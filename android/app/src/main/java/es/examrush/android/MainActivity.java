@@ -10,7 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
  * Menú principal. Enseña unas opciones u otras según si hay sesión guardada
  * (SharedPreferences, ver SessionStore):
  *  - sin sesión: Registro, Login y Ranking
- *  - con sesión: Jugar, Tienda, Perfil, Ranking y Cerrar sesión
+ *  - con sesión: Jugar (mapa de niveles), Tienda, Perfil, Ranking y Cerrar sesión
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -30,7 +30,7 @@ public class MainActivity extends AppCompatActivity {
         page.addView(Ui.text(this, "Exam Rush · EETAC Edition"));
         if (SessionStore.hasSavedPlayer(this)) {
             page.addView(Ui.text(this, "Hola, " + SessionStore.playerName(this) + "!"));
-            addButton(page, "Jugar partida", GameActivity.class);
+            addButton(page, "Jugar (mapa de niveles)", LevelsActivity.class);
             addButton(page, "Tienda", StoreActivity.class);
             addButton(page, "Mi perfil e historial", ProfileActivity.class);
             addButton(page, "Ranking", RankingActivity.class);
