@@ -8,7 +8,8 @@ sin Spring, con las clases y la lógica hechas a mano.
 | `backend/` | API REST (paquete `edu.upc.dsa`) y sus tests |
 | `webapp/` | Páginas web (HTML + JavaScript separado en `webapp/js/`) y Swagger UI |
 | `android/` | App Android (Java + Retrofit) |
-| `unity/` | Juego en Unity (scripts C#) con mapa de niveles |
+| `unity/` | Juego en Unity (scripts C#) con mapa de niveles; va dentro de la app de Android |
+| `deploy/` | Servicio de systemd y script para actualizar el servidor de producción (dsa4) |
 | `docs/` | Contrato de la API, ORM, despliegue y reparto del trabajo |
 
 ## El juego: niveles
@@ -62,6 +63,15 @@ Abrir `android/` con Android Studio. La app llama al servidor de la asignatura,
 `http://dsa4.upc.edu/dsaApp/` (ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)), tanto en el móvil como en el emulador.
 Para probar contra el backend del propio ordenador desde el emulador, cambiar `BASE_URL` en `ApiClient.java`
 por `http://10.0.2.2:8080/dsaApp/`.
+
+El juego de Unity va **dentro de la app**: antes de compilar, en Unity, **Exam Rush → Exportar para la app de Android**
+(ver [unity/README.md](unity/README.md)). Sin exportarlo, la app funciona igual con el mapa de niveles hecho en Android.
+
+## Servidor de producción (dsa4)
+
+`http://dsa4.upc.edu/` (web) · `http://dsa4.upc.edu/swagger/` · API `http://dsa4.upc.edu/dsaApp/`.
+Está instalado como servicio para que esté siempre encendido; para actualizarlo: `bash deploy/actualizar.sh`.
+Todo en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 ## Estructura del backend
 

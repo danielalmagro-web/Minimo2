@@ -62,6 +62,8 @@ más las cosas) y los **puntos para un 10** fijan lo que vale cada libro. La not
 | `Runner/CamaraSeguir.cs` | La cámara sigue al estudiante de lado |
 | `Runner/TextoFlotante.cs` | El "+12" / "-6" que aparece al coger algo |
 | `Runner/Dibujo.cs` | Ayudas para dibujar con rectángulos de colores (hasta que haya sprites) |
+| `PuenteAndroid.cs` | Dentro de la app de Android: recibe el jugador que ha iniciado sesión y vuelve a la app |
+| `Editor/ExportarAndroid.cs` | Menú "Exam Rush > Exportar para la app de Android" (Unity as a Library) |
 
 ## Abrir el proyecto (Unity 6 o 2022 LTS)
 
@@ -71,10 +73,29 @@ más las cosas) y los **puntos para un 10** fijan lo que vale cada libro. La not
    y deja preparados los ajustes de Android.
 4. Arrancar el backend (y MariaDB) y darle a **Play**.
 
-El `jugadorId` está puesto a mano en el inspector del GameManager (por defecto 1); `ApiClient.Login` ya está
-preparado para hacer el login desde Unity.
+En el PC, el `jugadorId` está puesto a mano en el inspector del GameManager (por defecto 1). Dentro de la app de
+Android, el juego usa el jugador que ha iniciado sesión en la app (ver abajo).
 
-## Jugar en el móvil (Android)
+## Dentro de la app de Android (Unity as a Library)
+
+El juego va **dentro de la app de Android**: el botón **Jugar** de la app abre el juego de Unity con el jugador que ha
+iniciado sesión, y en el mapa de niveles sale **Volver a la app**.
+
+1. En Unity Hub, instalar el módulo **Android Build Support** (con OpenJDK y Android SDK & NDK) para tu versión de Unity.
+2. Menú **Exam Rush → Exportar para la app de Android** (`Assets/Editor/ExportarAndroid.cs`). Configura el build
+   (IL2CPP, ARM64 para el móvil y x86_64 para el emulador, minSdk 24) y exporta el juego en
+   `unity/Builds/AndroidLibrary/`. Esta carpeta **no se sube a GitHub** (ocupa mucho): cada uno la genera en su ordenador.
+3. Abrir `android/` en Android Studio: `settings.gradle` encuentra el módulo `unityLibrary` y lo mete en la app.
+   **Sync** y ▶ (emulador o móvil).
+4. Cada vez que se cambie algo en Unity, repetir el paso 2 y volver a compilar la app.
+
+Si no se ha exportado, la app se compila igual, sin el juego de Unity, y Jugar abre el mapa de niveles hecho en Android
+(así GitHub Actions compila la app sin necesitar Unity).
+
+Cómo se comunican: la app abre `com.unity3d.player.UnityPlayerActivity` (en su propio proceso, `:unity`) con el extra
+`jugadorId`; en Unity lo lee `PuenteAndroid.cs`, y "Volver a la app" cierra esa pantalla.
+
+## Jugar en el móvil como app aparte (Android)
 
 1. En Unity Hub, instalar el módulo **Android Build Support** (con OpenJDK y Android SDK & NDK) para tu versión de Unity.
 2. **File → Build Profiles → Android → Switch Platform**.

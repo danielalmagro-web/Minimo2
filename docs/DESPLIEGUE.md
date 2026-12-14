@@ -1,8 +1,8 @@
 # Despliegue a producción
 
-Objetivo de la iteración 2: además de en nuestro PC, enseñar una pequeña demo funcionando en
-**otra máquina** (la de producción de la asignatura): en el servidor se clona el repo y se arranca
-con Maven (`mvn clean compile exec:java`).
+El backend y la web están en la máquina de producción del grupo (**dsa4**): en el servidor se clona el repo
+y se arranca con Maven (`mvn clean compile exec:java`), como servicio para que esté siempre encendido.
+La app de Android (con el juego de Unity dentro) se conecta a `http://dsa4.upc.edu/dsaApp/`.
 
 ## Qué se ha preparado
 
@@ -13,6 +13,8 @@ con Maven (`mvn clean compile exec:java`).
 | `services/CorsFilter.java` | Cabeceras CORS para que Unity u otras webs puedan llamar a la API |
 | `backend/pom.xml` | `exec-maven-plugin` 3.1.0 y `slf4j-log4j12` |
 | `db/DBUtils.java` | Datos de MariaDB por variables de entorno (`DB_HOST`, `DB_USER`, `DB_PASS`...) con timeouts |
+| `deploy/examrush.service` + `deploy/instalar_servicio.sh` | Servicio de systemd: el servidor siempre encendido en dsa4 |
+| `deploy/actualizar.sh` | Actualizar producción: `git pull`, `schema.sql` y reiniciar el servicio |
 
 ## En local
 
@@ -42,23 +44,40 @@ Direcciones de la máquina del grupo (dsa4):
 Camino de una petición: móvil → `http://dsa4.upc.edu` → proxy de la UPC → `192.168.10.214:8080`.
 En dsa4, `start_server.sh` pone solo `SERVER_PUBLIC_HOST=dsa4.upc.edu` para que Swagger llame al puerto 80.
 
-Abrir desde otro ordenador: `http://dsaX.upc.edu:8080/` (web) y `http://dsaX.upc.edu:8080/swagger/`.
+Abrir desde otro ordenador o desde el móvil: `http://dsa4.upc.edu/` (web) y `http://dsa4.upc.edu/swagger/`.
+Desde fuera el 8080 está cerrado: siempre se entra por el puerto 80 del proxy.
 
-Si el puerto 8080 lo usa otro grupo: `SERVER_PORT=8081 ./start_server.sh`.
+Si el puerto 8080 lo usa otra cosa: `SERVER_PORT=8081 ./start_server.sh` (y avisar al profesor para que cambie la regla del proxy).
 
-Para que siga funcionando al cerrar la sesión SSH:
+## Dejarlo siempre encendido (servicio)
+
+Arrancado a mano, el servidor se para al cerrar la sesión SSH o al reiniciar la máquina.
+Para que esté siempre en marcha se instala como servicio de `systemd` (`deploy/examrush.service`):
 
 ```bash
-nohup ./start_server.sh > server.log 2>&1 &     # ver logs: tail -f server.log
-kill <PID>                                     # pararlo (el PID sale con: ss -tlnp | grep 8080)
+cd ~/ExamRush
+sudo bash deploy/instalar_servicio.sh     # una sola vez (antes, parar el servidor si está arrancado a mano)
 ```
 
-Actualizar después de un push: parar, `git pull`, volver a ejecutar `sudo mariadb < backend/db/schema.sql`
-(crea las tablas o columnas nuevas sin borrar datos) y `./start_server.sh`.
+| Para | Comando |
+|---|---|
+| Ver si está en marcha | `sudo systemctl status examrush` |
+| Ver los logs | `sudo journalctl -u examrush -f` (Ctrl+C para salir) |
+| Reiniciar | `sudo systemctl restart examrush` |
+| Parar | `sudo systemctl stop examrush` |
+
+El servicio arranca solo al encender la máquina (después de MariaDB) y, si se cae, vuelve a arrancar a los 10 segundos.
+
+## Actualizar después de un push
+
+```bash
+cd ~/ExamRush
+bash deploy/actualizar.sh     # git pull + schema.sql (sin borrar datos) + reiniciar el servicio
+```
 
 Si MariaDB de producción tiene otro usuario o contraseña: `DB_USER=... DB_PASS=... ./start_server.sh`.
 
-## Android contra producción
+## Android y Unity contra producción
 
 `android/.../ApiClient.java` ya apunta a `http://dsa4.upc.edu/dsaApp/` y Unity usa la misma dirección en el móvil
 (`urlMovil` en `ApiClient.cs`). Como es `http` (sin certificado), el `AndroidManifest.xml` lleva
