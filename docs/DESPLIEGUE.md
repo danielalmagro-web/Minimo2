@@ -27,7 +27,7 @@ start_server.bat             # Windows
 ssh usuario@dsaX.upc.edu                       # la máquina de producción del grupo
 git clone https://github.com/tucantas/ExamRush.git
 cd ExamRush
-sudo mariadb < backend/db/schema.sql           # base de datos (si se puede; si no, funciona en memoria)
+sudo mariadb < backend/db/schema.sql           # base de datos: hace falta, todos los datos se guardan en MariaDB
 ./start_server.sh                              # parar con ENTER o Ctrl+C
 ```
 
@@ -42,7 +42,10 @@ nohup ./start_server.sh > server.log 2>&1 &     # ver logs: tail -f server.log
 kill <PID>                                     # pararlo (el PID sale con: ss -tlnp | grep 8080)
 ```
 
-Actualizar después de un push: parar, `git pull` y volver a `./start_server.sh`.
+Actualizar después de un push: parar, `git pull`, volver a ejecutar `sudo mariadb < backend/db/schema.sql`
+(crea las tablas o columnas nuevas sin borrar datos) y `./start_server.sh`.
+
+Si MariaDB de producción tiene otro usuario o contraseña: `DB_USER=... DB_PASS=... ./start_server.sh`.
 
 ## Android contra producción
 
