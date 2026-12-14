@@ -251,9 +251,25 @@ public class ExamRushManagerImpl implements ExamRushManager {
     // ---------------------------------------------------------------- Partidas y ranking
 
     @Override
-    public synchronized Partida registrarPartida(int jugadorId, int nivel, int puntuacion, int duracionSegundos)
+    public Partida registrarPartida(int jugadorId, int nivel, int puntuacion, int duracionSegundos)
             throws DatosIncorrectosException, JugadorNotFoundException, NivelNotFoundException, OperacionNoPermitidaException {
-        logger.info("registrarPartida(jugador=" + jugadorId + ", nivel=" + nivel + ", puntuacion=" + puntuacion + ")");
+        try {
+            return this.registrarPartida(jugadorId, nivel, puntuacion, duracionSegundos, 0);
+        } catch (ObjetoNotFoundException e) {
+            throw new IllegalStateException(e);   // sin objeto (0) no puede pasar
+        }
+    }
+
+    /**
+     * Guarda una partida: nota y estrellas según el nivel, monedas para el saldo del jugador,
+     * progreso del nivel y, si ha elegido una ventaja (objetoId), se gasta una unidad del inventario.
+     */
+    @Override
+    public synchronized Partida registrarPartida(int jugadorId, int nivel, int puntuacion, int duracionSegundos, int objetoId)
+            throws DatosIncorrectosException, JugadorNotFoundException, NivelNotFoundException,
+            ObjetoNotFoundException, OperacionNoPermitidaException {
+        logger.info("registrarPartida(jugador=" + jugadorId + ", nivel=" + nivel + ", puntuacion=" + puntuacion
+                + ", objeto=" + objetoId + ")");
         Validaciones.validarId(jugadorId, "jugadorId");
         Validaciones.validarPuntuacion(puntuacion);
         if (duracionSegundos < 1 || duracionSegundos > 300)
@@ -265,17 +281,34 @@ public class ExamRushManagerImpl implements ExamRushManager {
             throw new OperacionNoPermitidaException("El nivel " + nivel + " (" + n.getCodigo() + ") está bloqueado: aprueba antes el examen de "
                     + this.getNivel(nivel - 1).getCodigo() + ".");
         }
+        if (objetoId < 0) throw new DatosIncorrectosException("objetoId no puede ser negativo.");
+        if (objetoId > 0) this.getObjeto(objetoId);
 
         double nota = Niveles.calcularNota(n, puntuacion);
         int estrellas = Niveles.calcularEstrellas(nota);
         String fecha = new SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date());
         Partida p = new Partida(0, jugadorId, nivel, puntuacion, duracionSegundos, nota, estrellas, fecha);
+        p.setMonedas(Niveles.calcularMonedas(n, nota));
 
-        // Se guarda la partida y, si es el mejor resultado en ese nivel, el progreso: todo junto
+        // Partida, objeto gastado, monedas y progreso: o se guarda todo o nada
         Session session = null;
         try {
             session = FactorySession.openSession();
             session.beginTransaction();
+
+            if (objetoId > 0) {
+                Inventario inv = this.inventarioDAO.getInventario(session, jugadorId, objetoId);
+                if (inv == null || inv.getCantidad() < 1)
+                    throw new OperacionNoPermitidaException("No tienes ese objeto en el inventario.");
+                inv.setCantidad(inv.getCantidad() - 1);
+                if (inv.getCantidad() == 0) this.inventarioDAO.deleteInventario(session, inv);
+                else this.inventarioDAO.updateInventario(session, inv);
+            }
+
+            Jugador j = this.jugadorDAO.getJugador(session, jugadorId);
+            j.setSaldo(j.getSaldo() + p.getMonedas());
+            this.jugadorDAO.updateJugador(session, j);
+
             this.partidaDAO.addPartida(session, p);
             Progreso progreso = this.progresoDAO.getProgreso(session, jugadorId, nivel);
             if (progreso == null) {
@@ -286,7 +319,7 @@ public class ExamRushManagerImpl implements ExamRushManager {
                 this.progresoDAO.updateProgreso(session, progreso);
             }
             session.commit();
-        } catch (RuntimeException e) {
+        } catch (OperacionNoPermitidaException | RuntimeException e) {
             if (session != null) session.rollback();
             throw e;
         } finally {

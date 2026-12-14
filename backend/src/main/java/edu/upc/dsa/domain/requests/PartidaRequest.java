@@ -14,6 +14,8 @@ public class PartidaRequest {
     private int nivel;
     private int puntuacion;
     private int duracionSegundos;
+    @ApiModelProperty(value = "Objeto del inventario que se gasta en esta partida (0 = ninguno)", example = "0")
+    private int objetoId;
 
     public PartidaRequest() {
     }
@@ -37,4 +39,7 @@ public class PartidaRequest {
 
     public int getDuracionSegundos() { return duracionSegundos; }
     public void setDuracionSegundos(int duracionSegundos) { this.duracionSegundos = duracionSegundos; }
+
+    public int getObjetoId() { return objetoId; }
+    public void setObjetoId(int objetoId) { this.objetoId = objetoId; }
 }

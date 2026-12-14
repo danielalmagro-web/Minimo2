@@ -126,6 +126,7 @@ public class ApiTest {
         Assert.assertEquals("201", r[0]);
         contiene(r[1], "\"notaExamen\":9.0");
         contiene(r[1], "\"estrellas\":3");
+        contiene(r[1], "\"monedas\":27");          // 9 x (nivel 1 + 2)
 
         // Sin "nivel" (versiones anteriores del juego) cuenta como nivel 1
         r = llamar("POST", "partidas", "{\"jugadorId\":1,\"puntuacion\":150,\"duracionSegundos\":45}");
@@ -152,6 +153,7 @@ public class ApiTest {
         r = llamar("GET", "jugadores/1", null);
         Assert.assertEquals("200", r[0]);
         contiene(r[1], "\"email\":\"alex@example.com\"");
+        contiene(r[1], "\"saldo\":142.0");         // 100 + 27 + 15 monedas de las dos partidas
 
         r = llamar("GET", "jugadores/1/partidas", null);
         Assert.assertEquals("200", r[0]);

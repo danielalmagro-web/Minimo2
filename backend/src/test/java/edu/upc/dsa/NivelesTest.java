@@ -48,4 +48,13 @@ public class NivelesTest {
         Assert.assertEquals(3, Niveles.calcularEstrellas(9.0));
         Assert.assertEquals(3, Niveles.calcularEstrellas(10.0));
     }
+
+    @Test
+    public void monedasSegunNivelYNota() {
+        Assert.assertEquals(30, Niveles.calcularMonedas(Niveles.getNivel(1), 10.0));
+        Assert.assertEquals(15, Niveles.calcularMonedas(Niveles.getNivel(1), 5.0));
+        Assert.assertEquals(70, Niveles.calcularMonedas(Niveles.getNivel(5), 10.0));
+        Assert.assertTrue(Niveles.calcularMonedas(Niveles.getNivel(3), 8.0) > Niveles.calcularMonedas(Niveles.getNivel(2), 8.0));
+        Assert.assertEquals(0, Niveles.calcularMonedas(Niveles.getNivel(1), 0.0));
+    }
 }

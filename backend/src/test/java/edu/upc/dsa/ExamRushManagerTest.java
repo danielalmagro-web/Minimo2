@@ -173,4 +173,26 @@ public class ExamRushManagerTest {
         Assert.assertEquals(3, em.getProgreso(alex.getId()).getNivelMaximo());
         Assert.assertEquals(5, em.getProgreso(alex.getId()).getEstrellasTotales());
     }
+
+    @Test
+    public void monedasYObjetoGastadoTest() throws Exception {
+        em.comprar(alex.getId(), apuntes.getId(), 2);                 // 100 - 40 = 60 de saldo
+        Partida p = em.registrarPartida(alex.getId(), 1, 300, 45, apuntes.getId());
+        Assert.assertEquals(10.0, p.getNotaExamen(), 0.001);
+        Assert.assertEquals(30, p.getMonedas());                      // nivel 1 con un 10
+        Assert.assertEquals(90.0, em.getJugador(alex.getId()).getSaldo(), 0.001);
+        Assert.assertEquals(1, em.getInventario(alex.getId()).get(0).getCantidad());   // se ha gastado uno
+
+        em.registrarPartida(alex.getId(), 1, 150, 45, apuntes.getId());
+        Assert.assertEquals(0, em.getInventario(alex.getId()).size());               // ya no le quedan
+
+        // Sin el objeto -> 409 y no se guarda nada (ni partida ni monedas)
+        double saldo = em.getJugador(alex.getId()).getSaldo();
+        Assert.assertThrows(OperacionNoPermitidaException.class, () ->
+                em.registrarPartida(alex.getId(), 1, 300, 45, apuntes.getId()));
+        Assert.assertEquals(saldo, em.getJugador(alex.getId()).getSaldo(), 0.001);
+        Assert.assertEquals(2, em.getPartidas(alex.getId()).size());
+        Assert.assertThrows(ObjetoNotFoundException.class, () ->
+                em.registrarPartida(alex.getId(), 1, 300, 45, 999));
+    }
 }

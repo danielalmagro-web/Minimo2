@@ -40,6 +40,9 @@ public interface ExamRushManager {
     // Partidas y ranking
     Partida registrarPartida(int jugadorId, int nivel, int puntuacion, int duracionSegundos)
             throws DatosIncorrectosException, JugadorNotFoundException, NivelNotFoundException, OperacionNoPermitidaException;
+    Partida registrarPartida(int jugadorId, int nivel, int puntuacion, int duracionSegundos, int objetoId)
+            throws DatosIncorrectosException, JugadorNotFoundException, NivelNotFoundException,
+            ObjetoNotFoundException, OperacionNoPermitidaException;
     List<Partida> getPartidas(int jugadorId) throws JugadorNotFoundException;
     ProgresoTO getProgreso(int jugadorId) throws JugadorNotFoundException;
     List<RankingTO> getRanking(int limite) throws DatosIncorrectosException;

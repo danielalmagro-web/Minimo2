@@ -62,6 +62,14 @@ public final class Niveles {
         return 0;
     }
 
+    /**
+     * Monedas que se ganan al acabar un examen: más nivel y mejor nota, más monedas.
+     * monedas = nota x (nivel + 2)   ->  IO con un 10: 30 · EA con un 10: 70 · IO con un 5: 15
+     */
+    public static int calcularMonedas(Nivel nivel, double nota) {
+        return (int) Math.round(nota * (nivel.getNumero() + 2));
+    }
+
     public static boolean aprobado(Nivel nivel, double nota) {
         return nota >= nivel.getNotaMinima();
     }
