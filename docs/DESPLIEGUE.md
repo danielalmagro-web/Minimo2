@@ -24,12 +24,23 @@ start_server.bat             # Windows
 ## En la máquina de producción
 
 ```bash
-ssh usuario@dsaX.upc.edu                       # la máquina de producción del grupo
+ssh dsa@10.4.120.126                           # IP flotante de dsa4 (con la VPN UPClink si estás fuera de la UPC)
 git clone https://github.com/tucantas/ExamRush.git
 cd ExamRush
 sudo mariadb < backend/db/schema.sql           # base de datos: hace falta, todos los datos se guardan en MariaDB
 ./start_server.sh                              # parar con ENTER o Ctrl+C
 ```
+
+Direcciones de la máquina del grupo (dsa4):
+
+| Dirección | Qué es | Para qué |
+|---|---|---|
+| `192.168.10.214` | IP privada de la máquina | El backend escucha ahí en el puerto 8080 (`Main` escucha en `0.0.0.0`) |
+| `10.4.120.126` | IP flotante, solo dentro de la red de la UPC (o con la VPN) | Entrar por SSH (`dsa@10.4.120.126`) |
+| `dsa4.upc.edu` | Nombre público, detrás del proxy de la UPC | Web, Swagger, Android y Unity: `http://dsa4.upc.edu/` (puerto 80) |
+
+Camino de una petición: móvil → `http://dsa4.upc.edu` → proxy de la UPC → `192.168.10.214:8080`.
+En dsa4, `start_server.sh` pone solo `SERVER_PUBLIC_HOST=dsa4.upc.edu` para que Swagger llame al puerto 80.
 
 Abrir desde otro ordenador: `http://dsaX.upc.edu:8080/` (web) y `http://dsaX.upc.edu:8080/swagger/`.
 
@@ -49,6 +60,7 @@ Si MariaDB de producción tiene otro usuario o contraseña: `DB_USER=... DB_PASS
 
 ## Android contra producción
 
-En `android/.../ApiClient.java` cambiar `BASE_URL` por `http://dsaX.upc.edu:8080/dsaApp/`.
-Si el servidor es `http` (sin certificado), Android necesita `android:usesCleartextTraffic="true"`
-en el `AndroidManifest.xml`.
+`android/.../ApiClient.java` ya apunta a `http://dsa4.upc.edu/dsaApp/` y Unity usa la misma dirección en el móvil
+(`urlMovil` en `ApiClient.cs`). Como es `http` (sin certificado), el `AndroidManifest.xml` lleva
+`android:usesCleartextTraffic="true"`. Para probar contra el backend del ordenador desde el emulador,
+poner `http://10.0.2.2:8080/dsaApp/`.

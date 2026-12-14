@@ -58,9 +58,10 @@ sin MariaDB los tests que la necesitan salen como *skipped*.
 
 ## Arrancar Android
 
-Abrir `android/` con Android Studio. Primero arrancar el backend; en el emulador
-`10.0.2.2` es el ordenador, así que la app llama a `http://10.0.2.2:8080/dsaApp/`.
-En un móvil real, cambiar `BASE_URL` en `ApiClient.java` por la IP del ordenador.
+Abrir `android/` con Android Studio. La app llama al servidor de la asignatura,
+`http://dsa4.upc.edu/dsaApp/` (ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)), tanto en el móvil como en el emulador.
+Para probar contra el backend del propio ordenador desde el emulador, cambiar `BASE_URL` en `ApiClient.java`
+por `http://10.0.2.2:8080/dsaApp/`.
 
 ## Estructura del backend
 

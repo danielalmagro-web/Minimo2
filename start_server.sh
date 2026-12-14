@@ -23,7 +23,15 @@ if command -v ss >/dev/null 2>&1; then
 fi
 
 export SERVER_PORT="${PORT}"
-export SERVER_PUBLIC_HOST="${SERVER_PUBLIC_HOST:-$(hostname -f 2>/dev/null || hostname):${PORT}}"
+# Nombre con el que se entra desde fuera (lo usa Swagger). En la máquina de la asignatura (dsa4)
+# se entra por http://dsa4.upc.edu (puerto 80, proxy de la UPC), no por el 8080.
+if [ -z "${SERVER_PUBLIC_HOST:-}" ]; then
+  case "$(hostname -s 2>/dev/null || hostname)" in
+    dsa[0-9]*) SERVER_PUBLIC_HOST="$(hostname -s).upc.edu" ;;
+    *)         SERVER_PUBLIC_HOST="localhost:${PORT}" ;;
+  esac
+fi
+export SERVER_PUBLIC_HOST
 
 # Base de datos MariaDB (si no está arrancada, la app funciona igual en memoria)
 export DB_HOST="${DB_HOST:-127.0.0.1}"
