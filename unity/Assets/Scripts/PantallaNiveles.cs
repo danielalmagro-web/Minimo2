@@ -50,6 +50,9 @@ public class PantallaNiveles : MonoBehaviour
                 : $"🔒 Nivel {np.numero} · {np.codigo}\n{np.escenario} · aprueba el nivel anterior";
             Interfaz.Boton(columna, texto, () => ElegirVentaja(numero), 76, np.desbloqueado);
         }
+        // Dentro de la app de Android: volver al menú de la app (perfil, tienda, ranking...)
+        if (PuenteAndroid.DentroDeLaApp)
+            Interfaz.Boton(columna, "Volver a la app", PuenteAndroid.VolverALaApp, 56);
     }
 
     void ElegirVentaja(int numero)
@@ -97,5 +100,7 @@ public class PantallaNiveles : MonoBehaviour
         Interfaz.Vaciar(columna);
         Interfaz.Texto(columna, "No se pudo cargar el mapa de niveles:\n" + mensaje, 24, Color.white, 90);
         Interfaz.Boton(columna, "Reintentar", Mostrar, 56);
+        if (PuenteAndroid.DentroDeLaApp)
+            Interfaz.Boton(columna, "Volver a la app", PuenteAndroid.VolverALaApp, 56);
     }
 }

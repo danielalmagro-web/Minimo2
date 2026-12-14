@@ -14,7 +14,7 @@ public class GameManager : MonoBehaviour
 
     public ApiClient api;
     public Text textoHud;          // UI > Legacy > Text
-    public int jugadorId = 1;      // de momento a mano; más adelante saldrá del login
+    public int jugadorId = 1;      // en el PC, a mano; dentro de la app de Android, el que ha iniciado sesión
     public int objetoId = 0;       // ventaja del inventario elegida en el mapa (0 = ninguna)
 
     public PlayerController jugador;
@@ -42,6 +42,9 @@ public class GameManager : MonoBehaviour
     void Awake()
     {
         Instance = this;
+        // Si el juego se abre desde la app de Android, se juega con el jugador que ha iniciado sesión allí
+        int desdeLaApp = PuenteAndroid.JugadorDesdeLaApp();
+        if (desdeLaApp > 0) jugadorId = desdeLaApp;
         // Las pantallas se crean desde código: no hace falta montarlas en la escena
         pantallaNiveles = GetComponent<PantallaNiveles>();
         if (pantallaNiveles == null) pantallaNiveles = gameObject.AddComponent<PantallaNiveles>();
