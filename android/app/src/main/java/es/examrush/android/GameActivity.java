@@ -32,8 +32,8 @@ import retrofit2.Response;
  * recoge libros (+10) y esquiva distracciones (-5) durante 45 segundos.
  * Se juega un nivel (asignatura) elegido en el mapa de niveles (LevelsActivity).
  *
- * Antes de empezar se consulta el inventario del jugador: los objetos de la tienda
- * NO dan puntos, dan ventajas:
+ * Antes de empezar el nivel se elige UNA ventaja del inventario (en LevelsActivity), que se gasta
+ * al guardar la partida. Los objetos de la tienda NO dan puntos, dan ventajas:
  *  - Café de biblioteca  -> +10 segundos de partida
  *  - Apuntes de Java     -> los libros valen el doble durante los 10 primeros segundos
  *  - Cuaderno técnico    -> escudo: ignora la primera distracción que te toque
@@ -53,7 +53,8 @@ public class GameActivity extends AppCompatActivity {
     private boolean running, finished;
     private int score, timeLeft, duracionTotal, ticks;
 
-    // Ventajas activas (vienen del inventario)
+    // Ventaja elegida antes del nivel (se gasta del inventario)
+    private long objetoId;
     private boolean cafe, apuntes, escudo;
 
     @Override public void onCreate(Bundle state) {
@@ -69,33 +70,35 @@ public class GameActivity extends AppCompatActivity {
         LinearLayout page = Ui.page(this);
         page.setBackgroundColor(Color.rgb(16, 24, 48));
         var back = Ui.button(this, "Volver al mapa"); back.setOnClickListener(v -> finish()); page.addView(back);
-        hud = Ui.text(this, "Cargando tus ventajas…"); hud.setTextColor(Color.WHITE); page.addView(hud);
+        hud = Ui.text(this, nivel.nombre); hud.setTextColor(Color.WHITE); page.addView(hud);
         view = new GameView(this);
         page.addView(view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(page);
-        cargarVentajas();
+
+        objetoId = getIntent().getLongExtra(LevelsActivity.EXTRA_OBJETO, 0L);
+        String ventaja = tipoVentaja(getIntent().getStringExtra(LevelsActivity.EXTRA_VENTAJA));
+        cafe = "cafe".equals(ventaja);
+        apuntes = "apuntes".equals(ventaja);
+        escudo = "escudo".equals(ventaja);
+        empezar();
     }
 
-    /** GET /jugadores/{id}/inventario: según los objetos comprados se activan las ventajas. */
-    private void cargarVentajas() {
-        ApiProgress.enqueue(this, ApiClient.api().inventory(playerId), new Callback<List<Inventario>>() {
-            @Override public void onResponse(Call<List<Inventario>> call, Response<List<Inventario>> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    for (Inventario item : response.body()) {
-                        if (item.cantidad < 1 || item.nombreObjeto == null) continue;
-                        String nombre = item.nombreObjeto.toLowerCase();
-                        if (nombre.contains("café") || nombre.contains("cafe")) cafe = true;
-                        if (nombre.contains("apuntes")) apuntes = true;
-                        if (nombre.contains("cuaderno")) escudo = true;
-                    }
-                }
-                empezar();
-            }
-            @Override public void onFailure(Call<List<Inventario>> call, Throwable t) {
-                Toast.makeText(GameActivity.this, "Sin conexión: se juega sin ventajas.", Toast.LENGTH_SHORT).show();
-                empezar();
-            }
-        });
+    /** Qué ventaja da un objeto de la tienda, según su nombre: "cafe", "apuntes", "escudo" o null. */
+    static String tipoVentaja(String nombreObjeto) {
+        if (nombreObjeto == null) return null;
+        String nombre = nombreObjeto.toLowerCase();
+        if (nombre.contains("café") || nombre.contains("cafe")) return "cafe";
+        if (nombre.contains("apuntes")) return "apuntes";
+        if (nombre.contains("cuaderno")) return "escudo";
+        return null;
+    }
+
+    static String descripcionVentaja(String nombreObjeto) {
+        String tipo = tipoVentaja(nombreObjeto);
+        if ("cafe".equals(tipo)) return "+10 segundos";
+        if ("apuntes".equals(tipo)) return "libros x2 durante 10 s";
+        if ("escudo".equals(tipo)) return "escudo contra una distracción";
+        return "sin efecto";
     }
 
     private void empezar() {
@@ -151,7 +154,7 @@ public class GameActivity extends AppCompatActivity {
     private void terminar() {
         running = false; finished = true;
         view.invalidate();
-        ApiProgress.enqueue(this, ApiClient.api().saveMatch(new PartidaRequest(playerId, nivel.numero, score, duracionTotal)), new Callback<Partida>() {
+        ApiProgress.enqueue(this, ApiClient.api().saveMatch(new PartidaRequest(playerId, nivel.numero, score, duracionTotal, objetoId)), new Callback<Partida>() {
             @Override public void onResponse(Call<Partida> call, Response<Partida> response) {
                 if (response.isSuccessful() && response.body() != null)
                     resultado("Puntuación: " + score + "\nNota orientativa: " + response.body().notaExamen);

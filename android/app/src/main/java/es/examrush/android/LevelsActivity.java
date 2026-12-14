@@ -23,9 +23,14 @@ import retrofit2.Response;
  * Cada nivel enseña sus estrellas (★ con un 5, ★★ con un 7, ★★★ con un 9) y 🔒 si está bloqueado:
  * el siguiente se desbloquea al aprobar el anterior. Los datos vienen de
  * GET /niveles (dificultad) y GET /jugadores/{id}/progreso (estrellas y desbloqueo).
+ *
+ * Antes de empezar un nivel se elige UNA ventaja del inventario (café, apuntes o cuaderno):
+ * se gasta al jugar, así que hay que volver a comprarla en la tienda.
  */
 public class LevelsActivity extends AppCompatActivity {
     static final String EXTRA_NIVEL = "nivel";          // JSON del Nivel que se va a jugar
+    static final String EXTRA_OBJETO = "objetoId";      // ventaja elegida (0 = ninguna)
+    static final String EXTRA_VENTAJA = "ventaja";      // nombre del objeto elegido
 
     private long playerId;
     private LinearLayout rows;
@@ -102,11 +107,45 @@ public class LevelsActivity extends AppCompatActivity {
         return sb.toString();
     }
 
+    /** GET /jugadores/{id}/inventario y se pregunta qué ventaja usar en este nivel. */
     void jugar(int numero) {
         Nivel nivel = niveles.get(numero);
         if (nivel == null) return;
+        ApiProgress.enqueue(this, ApiClient.api().inventory(playerId), new Callback<List<Inventario>>() {
+            @Override public void onResponse(Call<List<Inventario>> call, Response<List<Inventario>> response) {
+                List<Inventario> inventario = response.isSuccessful() ? response.body() : null;
+                if (inventario == null || inventario.isEmpty()) {
+                    Toast.makeText(LevelsActivity.this, "No tienes ventajas: puedes comprarlas en la tienda.", Toast.LENGTH_SHORT).show();
+                    empezar(nivel, null);
+                } else {
+                    elegirVentaja(nivel, inventario);
+                }
+            }
+            @Override public void onFailure(Call<List<Inventario>> call, Throwable t) { empezar(nivel, null); }
+        });
+    }
+
+    private void elegirVentaja(Nivel nivel, List<Inventario> inventario) {
+        CharSequence[] opciones = new CharSequence[inventario.size() + 1];
+        opciones[0] = "Sin ventaja";
+        for (int i = 0; i < inventario.size(); i++) {
+            Inventario item = inventario.get(i);
+            opciones[i + 1] = item.nombreObjeto + " (tienes " + item.cantidad + ") · " + GameActivity.descripcionVentaja(item.nombreObjeto);
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(nivel.nombre + " · ¿qué ventaja usas?")
+                .setItems(opciones, (d, which) -> empezar(nivel, which == 0 ? null : inventario.get(which - 1)))
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void empezar(Nivel nivel, Inventario ventaja) {
         Intent intent = new Intent(this, GameActivity.class);
         intent.putExtra(EXTRA_NIVEL, new Gson().toJson(nivel));
+        if (ventaja != null) {
+            intent.putExtra(EXTRA_OBJETO, ventaja.objetoId);
+            intent.putExtra(EXTRA_VENTAJA, ventaja.nombreObjeto);
+        }
         startActivity(intent);
     }
 
