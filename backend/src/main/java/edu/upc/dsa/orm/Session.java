@@ -16,5 +16,12 @@ public interface Session extends AutoCloseable {
     <T> List<T> findAll(Class<T> theClass);                         // SELECT * FROM tabla
     <T> List<T> findAll(Class<T> theClass, Map<String, Object> params);   // ... WHERE campo = ? AND ...
     <T> List<T> query(String sql, Class<T> theClass, Object... params);  // consulta a medida
+    void deleteAll(Class<?> theClass);                              // DELETE FROM tabla (lo usa clear())
+
+    // Transacciones: varias operaciones que se guardan todas juntas o ninguna (compras, partidas...)
+    void beginTransaction();
+    void commit();
+    void rollback();
+
     void close();
 }

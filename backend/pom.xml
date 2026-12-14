@@ -83,6 +83,17 @@
                 </configuration>
             </plugin>
             <plugin>
+                <!-- Los tests usan su propia base de datos (examrush_test) para no borrar los datos de verdad -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>2.22.2</version>
+                <configuration>
+                    <systemPropertyVariables>
+                        <db.name>examrush_test</db.name>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <!-- "mvn clean compile exec:java" arranca Main -->

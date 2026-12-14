@@ -111,6 +111,55 @@ public class SessionImpl implements Session {
     }
 
     @Override
+    public void deleteAll(Class<?> theClass) {
+        String sql = QueryHelper.createQueryDELETEALL(theClass);
+        logger.info(sql);
+        try (Statement st = conn.createStatement()) {
+            st.executeUpdate(sql);
+            // Tabla vacía: el siguiente id vuelve a empezar por 1
+            st.executeUpdate("ALTER TABLE " + theClass.getSimpleName() + " AUTO_INCREMENT = 1");
+        } catch (SQLException e) {
+            throw new OrmException("Error al vaciar la tabla " + theClass.getSimpleName(), e);
+        }
+    }
+
+    // ---------------------------------------------------------------- Transacciones
+
+    @Override
+    public void beginTransaction() {
+        logger.info("BEGIN");
+        try {
+            conn.setAutoCommit(false);
+        } catch (SQLException e) {
+            throw new OrmException("No se ha podido empezar la transacción", e);
+        }
+    }
+
+    @Override
+    public void commit() {
+        logger.info("COMMIT");
+        try {
+            conn.commit();
+            conn.setAutoCommit(true);
+        } catch (SQLException e) {
+            throw new OrmException("Error al confirmar la transacción", e);
+        }
+    }
+
+    @Override
+    public void rollback() {
+        logger.warn("ROLLBACK");
+        try {
+            if (!conn.getAutoCommit()) {
+                conn.rollback();
+                conn.setAutoCommit(true);
+            }
+        } catch (SQLException e) {
+            logger.error("Error al deshacer la transacción", e);
+        }
+    }
+
+    @Override
     public void close() {
         try {
             if (conn != null) conn.close();

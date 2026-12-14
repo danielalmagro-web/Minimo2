@@ -24,6 +24,7 @@ public class QueryHelperTest {
         Assert.assertEquals("UPDATE Jugador SET nombre = ?, email = ?, passwordHash = ?, saldo = ? WHERE id = ?",
                 QueryHelper.createQueryUPDATE(new Jugador()));
         Assert.assertEquals("DELETE FROM Jugador WHERE id = ?", QueryHelper.createQueryDELETE(Jugador.class));
+        Assert.assertEquals("DELETE FROM Jugador", QueryHelper.createQueryDELETEALL(Jugador.class));
     }
 
     @Test

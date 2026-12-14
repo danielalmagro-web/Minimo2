@@ -92,4 +92,25 @@ public class JugadorDAOImpl implements IJugadorDAO {
             if (session != null) session.close();
         }
     }
+
+    @Override
+    public Jugador getJugador(Session session, int jugadorId) {
+        return session.get(Jugador.class, jugadorId);
+    }
+
+    @Override
+    public void updateJugador(Session session, Jugador jugador) {
+        session.update(jugador);
+    }
+
+    @Override
+    public void clear() {
+        Session session = null;
+        try {
+            session = FactorySession.openSession();
+            session.deleteAll(Jugador.class);
+        } finally {
+            if (session != null) session.close();
+        }
+    }
 }

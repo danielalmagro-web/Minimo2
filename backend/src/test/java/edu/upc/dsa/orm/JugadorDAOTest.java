@@ -2,6 +2,7 @@ package edu.upc.dsa.orm;
 
 import edu.upc.dsa.orm.dao.IJugadorDAO;
 import edu.upc.dsa.orm.dao.JugadorDAOImpl;
+import edu.upc.dsa.ConfigBDPruebas;
 import edu.upc.dsa.db.DBUtils;
 import edu.upc.dsa.domain.models.Jugador;
 import org.junit.Assert;
@@ -14,6 +15,9 @@ import org.junit.Test;
  * el test se marca como "skipped" en lugar de fallar.
  */
 public class JugadorDAOTest {
+    static {
+        ConfigBDPruebas.usarBaseDeDatosDeTests();
+    }
 
     private IJugadorDAO dao;
 

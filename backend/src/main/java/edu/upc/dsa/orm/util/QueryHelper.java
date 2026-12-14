@@ -54,6 +54,11 @@ public class QueryHelper {
         return "DELETE FROM " + theClass.getSimpleName() + " WHERE " + ID + " = ?";
     }
 
+    // DELETE FROM Jugador
+    public static String createQueryDELETEALL(Class<?> theClass) {
+        return "DELETE FROM " + theClass.getSimpleName();
+    }
+
     // SELECT * FROM Jugador WHERE 1=1 AND email = ?
     public static String createSelectFindAll(Class<?> theClass, Map<String, ?> params) {
         StringBuilder sb = new StringBuilder("SELECT * FROM " + theClass.getSimpleName() + " WHERE 1=1");

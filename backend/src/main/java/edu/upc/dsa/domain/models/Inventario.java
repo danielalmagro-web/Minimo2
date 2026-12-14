@@ -2,8 +2,10 @@ package edu.upc.dsa.domain.models;
 
 /**
  * Relación jugador-objeto: cuántas unidades de un objeto tiene un jugador.
+ * En la base de datos es la tabla Inventario (una fila por jugador y objeto).
  */
 public class Inventario {
+    private int id;
     private int jugadorId;
     private int objetoId;
     private String nombreObjeto;
@@ -18,6 +20,9 @@ public class Inventario {
         this.nombreObjeto = nombreObjeto;
         this.cantidad = cantidad;
     }
+
+    public int getId() { return id; }
+    public void setId(int id) { this.id = id; }
 
     public int getJugadorId() { return jugadorId; }
     public void setJugadorId(int jugadorId) { this.jugadorId = jugadorId; }
