@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// Controla la partida de un nivel: tiempo, puntos, ventaja elegida y guardar el resultado en la API.
+/// Al darle a Play sale el mapa de niveles (PantallaNiveles) y cada nivel tiene su fondo (Fondos).
 /// Mismas reglas que Android: libros +10, distracciones -5, y la dificultad de cada nivel viene
 /// del backend (GET /niveles): duración, cuántas cosas caen, % de distracciones y velocidad.
 public class GameManager : MonoBehaviour
@@ -11,8 +12,7 @@ public class GameManager : MonoBehaviour
     public ApiClient api;
     public Text textoHud;          // UI > Legacy > Text
     public int jugadorId = 1;      // de momento a mano; más adelante saldrá del login
-    public int nivelInicial = 1;   // nivel que se juega al darle a Play
-    public int objetoId = 0;       // ventaja del inventario que se gasta (0 = ninguna)
+    public int objetoId = 0;       // ventaja del inventario elegida en el mapa (0 = ninguna)
 
     // Dentro de la partida todo cae cada vez más rápido: al final, un 50 % más
     public const float Aceleracion = 0.5f;
@@ -25,16 +25,34 @@ public class GameManager : MonoBehaviour
     private float tiempoRestante;
     private int duracionTotal;
     private bool escudo, apuntes;
+    private PantallaNiveles pantallaNiveles;
+    private Fondos fondos;
 
-    void Awake() { Instance = this; }
+    void Awake()
+    {
+        Instance = this;
+        // Las pantallas se crean desde código: no hace falta montarlas en la escena
+        pantallaNiveles = GetComponent<PantallaNiveles>();
+        if (pantallaNiveles == null) pantallaNiveles = gameObject.AddComponent<PantallaNiveles>();
+        fondos = GetComponent<Fondos>();
+        if (fondos == null) fondos = gameObject.AddComponent<Fondos>();
+    }
 
     void Start()
     {
+        textoHud.text = "";
         StartCoroutine(api.Niveles(niveles =>
         {
             Niveles = niveles;
-            Jugar(BuscarNivel(nivelInicial), objetoId, null);
+            fondos.Poner(1);
+            pantallaNiveles.Mostrar();
         }, error => textoHud.text = "No se pudo cargar los niveles: " + error));
+    }
+
+    public void MostrarMapa()
+    {
+        textoHud.text = "";
+        pantallaNiveles.Mostrar();
     }
 
     public Nivel BuscarNivel(int numero)
@@ -48,6 +66,10 @@ public class GameManager : MonoBehaviour
     {
         NivelActual = nivel;
         objetoId = objeto;
+        fondos.Poner(nivel.numero);
+        // Lo que aún estuviera cayendo de la partida anterior se borra
+        foreach (var f in FindObjectsByType<FallingItem>(FindObjectsSortMode.None)) Destroy(f.gameObject);
+
         string v = TipoVentaja(nombreVentaja);
         bool cafe = v == "cafe";
         apuntes = v == "apuntes";
@@ -101,8 +123,12 @@ public class GameManager : MonoBehaviour
         EnJuego = false;
         textoHud.text = "Guardando partida...";
         StartCoroutine(api.GuardarPartida(jugadorId, NivelActual.numero, puntos, duracionTotal, objetoId,
-            p => textoHud.text = $"Fin del examen de {NivelActual.codigo}. Puntos: {puntos} · Nota: {p.notaExamen} · " +
-                                 $"Estrellas: {p.estrellas} · +{p.monedas} monedas",
-            error => textoHud.text = $"Puntos: {puntos} · {error}"));
+            p =>
+            {
+                textoHud.text = $"Fin del examen de {NivelActual.codigo}. Puntos: {puntos} · Nota: {p.notaExamen} · " +
+                                $"Estrellas: {p.estrellas} · +{p.monedas} monedas";
+                Invoke(nameof(MostrarMapa), 3f);   // a los 3 segundos, vuelta al mapa de niveles
+            },
+            error => { textoHud.text = $"Puntos: {puntos} · {error}"; Invoke(nameof(MostrarMapa), 3f); }));
     }
 }
