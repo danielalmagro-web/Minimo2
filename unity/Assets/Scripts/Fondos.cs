@@ -3,6 +3,8 @@ using UnityEngine;
 /// Fondo de cada nivel hecho con rectángulos de colores (sin imágenes):
 ///  1 IO -> mesa de ping pong · 2 PP -> cafetería · 3 SO -> biblioteca · 4 DSA -> pasillo · 5 EA -> aula de examen
 /// La cámara es ortográfica de tamaño 5: se ve de y = -5 a y = 5 y de x = -9 a x = 9 aproximadamente.
+/// En el runner la cámara se mueve con el jugador, así que el fondo va pegado a la cámara (es el decorado
+/// del fondo) y lo que pasa por delante es el recorrido. Lleva un velo oscuro para que se vea bien el recorrido.
 public class Fondos : MonoBehaviour
 {
     private Transform fondo;
@@ -19,6 +21,12 @@ public class Fondos : MonoBehaviour
             case 3: Biblioteca(); break;
             case 4: Pasillo(); break;
             default: AulaExamen(); break;
+        }
+        Rect(0, 0, 40, 12, new Color(0, 0, 0, 0.35f), 50);   // velo: el fondo queda detrás, el recorrido delante
+        if (Camera.main != null)
+        {
+            fondo.SetParent(Camera.main.transform, false);
+            fondo.localPosition = new Vector3(0, 0, 10);
         }
     }
 

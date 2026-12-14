@@ -79,8 +79,8 @@ public class PantallaNiveles : MonoBehaviour
     {
         switch (GameManager.TipoVentaja(nombreObjeto))
         {
-            case "cafe": return "+10 segundos";
-            case "apuntes": return "libros x2 durante 10 s";
+            case "cafe": return "+" + GameManager.SegundosCafe + " segundos";
+            case "apuntes": return "libros x2 los primeros " + GameManager.SegundosApuntes + " s";
             case "escudo": return "escudo contra una distracción";
             default: return "sin efecto";
         }

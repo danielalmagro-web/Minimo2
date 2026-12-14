@@ -11,6 +11,16 @@ public class ApiClient : MonoBehaviour
     // Editor/PC: localhost. Producción: http://dsaX.upc.edu:8080/dsaApp/
     public string baseUrl = "http://localhost:8080/dsaApp/";
 
+    // En el móvil "localhost" es el propio móvil: se usa el servidor de la asignatura (dsa4, puerto 80 por el proxy
+    // de la UPC). Para probar con el backend del ordenador: su IP en la misma wifi, p. ej. http://192.168.1.35:8080/dsaApp/
+    public string urlMovil = "http://dsa4.upc.edu/dsaApp/";
+
+    void Awake()
+    {
+        if (Application.isMobilePlatform && !string.IsNullOrEmpty(urlMovil)) baseUrl = urlMovil;
+        if (!baseUrl.EndsWith("/")) baseUrl += "/";
+    }
+
     public IEnumerator Login(string email, string password, Action<Jugador> ok, Action<string> error)
     {
         var body = JsonUtility.ToJson(new LoginRequest { email = email, password = password });

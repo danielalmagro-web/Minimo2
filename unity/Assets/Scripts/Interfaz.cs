@@ -20,8 +20,13 @@ public static class Interfaz
     public static Canvas CrearCanvas(string nombre, int orden)
     {
         // Sin EventSystem los botones no reciben los clics
+        // (con varios dedos a la vez en el móvil). Se usa el módulo del sistema de entrada que tenga el proyecto.
         if (Object.FindFirstObjectByType<EventSystem>() == null)
+#if ENABLE_INPUT_SYSTEM
+            new GameObject("EventSystem", typeof(EventSystem), typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
+#else
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+#endif
 
         var go = new GameObject(nombre, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         var canvas = go.GetComponent<Canvas>();

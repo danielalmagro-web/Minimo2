@@ -1,11 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// Controla la partida de un nivel: tiempo, puntos, ventaja elegida y guardar el resultado en la API.
-/// Al darle a Play sale el mapa de niveles (PantallaNiveles), cada nivel tiene su fondo (Fondos)
-/// y al acabar sale la pantalla final con la nota, las estrellas y las monedas (PantallaResultado).
-/// Mismas reglas que Android: libros +10, distracciones -5, y la dificultad de cada nivel viene
-/// del backend (GET /niveles): duración, cuántas cosas caen, % de distracciones y velocidad.
+/// Controla la partida de un nivel: el recorrido de unos 12 segundos, los puntos, la ventaja elegida
+/// y guardar el resultado en la API.
+/// Al darle a Play sale el mapa de niveles (PantallaNiveles), cada nivel tiene su fondo (Fondos) y su recorrido
+/// fijo (Recorridos) y al acabar sale la pantalla final con la nota, las estrellas y las monedas (PantallaResultado).
+/// Libros suman y distracciones restan. Lo que vale cada libro se calcula para que coger casi todos (90 %)
+/// sea un 10 con los puntos que pide el nivel en el backend (GET /niveles); una distracción quita medio libro.
+/// La velocidad del nivel también viene del backend.
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
@@ -15,16 +17,23 @@ public class GameManager : MonoBehaviour
     public int jugadorId = 1;      // de momento a mano; más adelante saldrá del login
     public int objetoId = 0;       // ventaja del inventario elegida en el mapa (0 = ninguna)
 
-    // Dentro de la partida todo cae cada vez más rápido: al final, un 50 % más
-    public const float Aceleracion = 0.5f;
+    public PlayerController jugador;
+    public Recorrido recorrido;
+    public Controles controles;
+    public CamaraSeguir camara;
+
+    public const float DuracionRecorrido = 12f;
+    public const float SegundosCafe = 4f;       // ventaja café: más tiempo
+    public const float SegundosApuntes = 4f;    // ventaja apuntes: libros x2 al principio
+    public const float VelocidadBase = 7f;      // unidades por segundo con velocidad x1
+    const float CuentaAtras = 1.5f;
 
     public bool EnJuego { get; private set; }
     public Nivel NivelActual { get; private set; }
     public Nivel[] Niveles { get; private set; }
 
-    private int puntos;
-    private float tiempoRestante;
-    private int duracionTotal;
+    private int puntos, valorLibro, valorDistraccion;
+    private float tiempoRestante, duracionTotal, preparado;
     private bool escudo, apuntes;
     private PantallaNiveles pantallaNiveles;
     private Fondos fondos;
@@ -40,15 +49,28 @@ public class GameManager : MonoBehaviour
         if (fondos == null) fondos = gameObject.AddComponent<Fondos>();
         pantallaResultado = GetComponent<PantallaResultado>();
         if (pantallaResultado == null) pantallaResultado = gameObject.AddComponent<PantallaResultado>();
+        if (controles == null) controles = GetComponent<Controles>();
+        if (controles == null) controles = gameObject.AddComponent<Controles>();
+        if (recorrido == null) recorrido = GetComponent<Recorrido>();
+        if (recorrido == null) recorrido = gameObject.AddComponent<Recorrido>();
+        if (jugador == null) jugador = FindFirstObjectByType<PlayerController>();
+        if (camara == null && Camera.main != null) camara = Camera.main.GetComponent<CamaraSeguir>();
+        jugador.controles = controles;
+        jugador.recorrido = recorrido;
+        if (camara != null) camara.objetivo = jugador.transform;
     }
 
     void Start()
     {
         textoHud.text = "";
+        Screen.sleepTimeout = SleepTimeout.NeverSleep;   // en el móvil, que no se apague la pantalla jugando
         StartCoroutine(api.Niveles(niveles =>
         {
             Niveles = niveles;
             fondos.Poner(1);
+            recorrido.Construir(niveles[0]);   // de fondo en el mapa
+            jugador.Empezar(recorrido.Salida, VelocidadBase);
+            if (camara != null) camara.Colocar();
             pantallaNiveles.Mostrar();
         }, error => textoHud.text = "No se pudo cargar los niveles: " + error));
     }
@@ -78,17 +100,25 @@ public class GameManager : MonoBehaviour
         NivelActual = nivel;
         objetoId = objeto;
         fondos.Poner(nivel.numero);
-        // Lo que aún estuviera cayendo de la partida anterior se borra
-        foreach (var f in FindObjectsByType<FallingItem>(FindObjectsSortMode.None)) Destroy(f.gameObject);
+        recorrido.Construir(nivel);
+        jugador.Empezar(recorrido.Salida, VelocidadBase * Mathf.Max(1f, (float)nivel.velocidad));
+        jugador.Activo = false;
+        if (camara != null) camara.Colocar();
+
+        // Lo que vale cada libro: con el 90 % de los libros del recorrido se saca un 10
+        valorLibro = Mathf.Max(1, Mathf.CeilToInt(nivel.puntosParaDiez / (recorrido.Libros * 0.9f)));
+        valorDistraccion = Mathf.Max(1, valorLibro / 2);
 
         string v = TipoVentaja(nombreVentaja);
         bool cafe = v == "cafe";
         apuntes = v == "apuntes";
         escudo = v == "escudo";
 
-        duracionTotal = nivel.duracionSegundos + (cafe ? 10 : 0);
+        duracionTotal = DuracionRecorrido + (cafe ? SegundosCafe : 0);
         tiempoRestante = duracionTotal;
         puntos = 0;
+        preparado = CuentaAtras;
+        controles.Mostrar(true);
         EnJuego = true;
     }
 
@@ -103,37 +133,67 @@ public class GameManager : MonoBehaviour
         return null;
     }
 
-    /// Velocidad de caída: la del nivel, y va subiendo durante la partida.
-    public float VelocidadActual()
-    {
-        if (NivelActual == null) return 1f;
-        float transcurrido = duracionTotal > 0 ? 1f - tiempoRestante / duracionTotal : 0f;
-        return (float)NivelActual.velocidad * (1f + Aceleracion * transcurrido);
-    }
-
     void Update()
     {
         if (!EnJuego) return;
+        if (preparado > 0)
+        {
+            preparado -= Time.deltaTime;
+            textoHud.text = $"{NivelActual.codigo} · {NivelActual.escenario}\n" + (preparado > 0.5f ? "¿Preparado?" : "¡Corre!");
+            if (preparado <= 0) jugador.Activo = true;
+            return;
+        }
         tiempoRestante -= Time.deltaTime;
-        textoHud.text = $"{NivelActual.codigo} · {NivelActual.escenario}   Tiempo: {Mathf.CeilToInt(tiempoRestante)}   " +
-                        $"Puntos: {puntos} / {NivelActual.puntosParaDiez}" + (escudo ? "   [escudo]" : "");
-        if (tiempoRestante <= 0) Terminar();
+        textoHud.text = $"{NivelActual.codigo} · {NivelActual.escenario}   Tiempo: {Mathf.Max(0, tiempoRestante):0.0}   " +
+                        $"Nota: {NotaActual():0.0}" + (escudo ? "   [escudo]" : "") + (ApuntesActivos() ? "   [apuntes x2]" : "");
+        if (tiempoRestante <= 0) Terminar(false);
     }
 
-    public void Recoger(bool esLibro)
+    bool ApuntesActivos() { return apuntes && duracionTotal - tiempoRestante < SegundosApuntes; }
+
+    /// La misma cuenta que hace el backend: puntos x 10 / puntos para un 10 (máximo 10)
+    float NotaActual()
     {
-        if (!EnJuego) return;
-        bool apuntesActivos = apuntes && duracionTotal - tiempoRestante < 10;
-        if (esLibro) puntos += apuntesActivos ? 20 : 10;
-        else if (escudo) escudo = false;
-        else puntos = Mathf.Max(0, puntos - 5);
+        if (NivelActual == null || NivelActual.puntosParaDiez <= 0) return 0;
+        return Mathf.Min(10f, puntos * 10f / NivelActual.puntosParaDiez);
     }
 
-    void Terminar()
+    /// Libro o distracción recogido. Devuelve false si ha restado nota (el jugador parpadea).
+    public bool Recoger(bool esLibro, Vector3 donde)
+    {
+        if (!EnJuego) return true;
+        if (esLibro)
+        {
+            int p = ApuntesActivos() ? valorLibro * 2 : valorLibro;
+            puntos += p;
+            TextoFlotante.Crear(donde, "+" + p, new Color(0.3f, 1f, 0.4f));
+            return true;
+        }
+        if (escudo)
+        {
+            escudo = false;
+            TextoFlotante.Crear(donde, "escudo", new Color(0.6f, 0.85f, 1f));
+            return true;
+        }
+        puntos = Mathf.Max(0, puntos - valorDistraccion);
+        TextoFlotante.Crear(donde, "-" + valorDistraccion, new Color(1f, 0.35f, 0.3f));
+        return false;
+    }
+
+    /// El jugador ha llegado a la meta antes de que se acabe el tiempo
+    public void LlegarMeta()
+    {
+        if (EnJuego) Terminar(true);
+    }
+
+    void Terminar(bool meta)
     {
         EnJuego = false;
-        textoHud.text = "Guardando partida...";
-        StartCoroutine(api.GuardarPartida(jugadorId, NivelActual.numero, puntos, duracionTotal, objetoId,
+        jugador.Activo = false;
+        controles.Mostrar(false);
+        int duracion = Mathf.Clamp(Mathf.CeilToInt(duracionTotal - tiempoRestante), 1, 300);
+        textoHud.text = (meta ? "¡Meta! " : "¡Se acabó el tiempo! ") + "Guardando partida...";
+        StartCoroutine(api.GuardarPartida(jugadorId, NivelActual.numero, puntos, duracion, objetoId,
             p =>
             {
                 textoHud.text = "";
