@@ -168,9 +168,14 @@ public class GameActivity extends AppCompatActivity {
         view.invalidate();
         ApiProgress.enqueue(this, ApiClient.api().saveMatch(new PartidaRequest(playerId, nivel.numero, score, duracionTotal, objetoId)), new Callback<Partida>() {
             @Override public void onResponse(Call<Partida> call, Response<Partida> response) {
-                if (response.isSuccessful() && response.body() != null)
-                    resultado("Puntuación: " + score + "\nNota orientativa: " + response.body().notaExamen);
-                else resultado("Puntuación: " + score + "\n" + Ui.errorMessage(response));
+                if (response.isSuccessful() && response.body() != null) {
+                    // Pantalla final con la nota, las estrellas y las monedas
+                    Intent intent = new Intent(GameActivity.this, ResultActivity.class);
+                    intent.putExtra(LevelsActivity.EXTRA_NIVEL, new Gson().toJson(nivel));
+                    intent.putExtra(ResultActivity.EXTRA_PARTIDA, new Gson().toJson(response.body()));
+                    startActivity(intent);
+                    finish();
+                } else resultado("Puntuación: " + score + "\n" + Ui.errorMessage(response));
             }
             @Override public void onFailure(Call<Partida> call, Throwable t) {
                 resultado("Puntuación: " + score + "\nNo se pudo guardar: sin conexión con la API.");

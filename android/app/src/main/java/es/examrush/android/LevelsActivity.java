@@ -31,10 +31,12 @@ public class LevelsActivity extends AppCompatActivity {
     static final String EXTRA_NIVEL = "nivel";          // JSON del Nivel que se va a jugar
     static final String EXTRA_OBJETO = "objetoId";      // ventaja elegida (0 = ninguna)
     static final String EXTRA_VENTAJA = "ventaja";      // nombre del objeto elegido
+    static final String EXTRA_JUGAR = "jugar";          // al volver de la pantalla final: nivel que hay que empezar
 
     private long playerId;
     private LinearLayout rows;
     private final Map<Integer, Nivel> niveles = new HashMap<>();
+    private int nivelPendiente;      // "Siguiente nivel" o "Repetir" en la pantalla final
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -51,6 +53,13 @@ public class LevelsActivity extends AppCompatActivity {
         scroll.addView(rows, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         page.addView(scroll);
         setContentView(page);
+        nivelPendiente = getIntent().getIntExtra(EXTRA_JUGAR, 0);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        nivelPendiente = intent.getIntExtra(EXTRA_JUGAR, 0);
     }
 
     // Al volver de una partida se recarga el mapa (puede haber estrellas nuevas o un nivel desbloqueado)
@@ -92,6 +101,12 @@ public class LevelsActivity extends AppCompatActivity {
             boton.setTextColor(np.desbloqueado ? Color.BLACK : Color.GRAY);
             boton.setOnClickListener(v -> jugar(np.numero));
             rows.addView(boton);
+        }
+        // Venimos de "Siguiente nivel" o "Repetir": se empieza directamente si está desbloqueado
+        int pendiente = nivelPendiente;
+        nivelPendiente = 0;
+        for (NivelProgreso np : progreso.niveles) {
+            if (np.numero == pendiente && np.desbloqueado) jugar(pendiente);
         }
     }
 
