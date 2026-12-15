@@ -1,0 +1,21 @@
+# Servicio de systemd de Exam Rush (backend + web) para la máquina de la asignatura (dsa4).
+# No se copia a mano: lo instala deploy/instalar_servicio.sh, que cambia @REPO@ y @USUARIO@ por los de verdad.
+[Unit]
+Description=Exam Rush (backend + web)
+After=network-online.target mariadb.service
+Wants=network-online.target mariadb.service
+
+[Service]
+Type=simple
+User=@USUARIO@
+WorkingDirectory=@REPO@
+# start_server.sh compila con Maven y arranca Main (mvn clean compile exec:java).
+# En dsa4 pone solo SERVER_PUBLIC_HOST=dsa4.upc.edu para que Swagger llame al puerto 80 del proxy.
+ExecStart=/bin/bash @REPO@/start_server.sh
+# Sin terminal: Main se queda en marcha hasta que se pare el servicio
+StandardInput=null
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
