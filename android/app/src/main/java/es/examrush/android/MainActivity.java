@@ -10,7 +10,8 @@ import androidx.appcompat.app.AppCompatActivity;
  * Menú principal. Enseña unas opciones u otras según si hay sesión guardada
  * (SharedPreferences, ver SessionStore):
  *  - sin sesión: Registro, Login y Ranking
- *  - con sesión: Jugar (mapa de niveles), Tienda, Perfil, Ranking y Cerrar sesión
+ *  - con sesión: Jugar (el juego de Unity si la app lo lleva; si no, el mapa de niveles), Tienda, Perfil,
+ *    Ranking y Cerrar sesión
  */
 public class MainActivity extends AppCompatActivity {
 
@@ -30,7 +31,15 @@ public class MainActivity extends AppCompatActivity {
         page.addView(Ui.text(this, "Exam Rush · EETAC Edition"));
         if (SessionStore.hasSavedPlayer(this)) {
             page.addView(Ui.text(this, "Hola, " + SessionStore.playerName(this) + "!"));
-            addButton(page, "Jugar (mapa de niveles)", LevelsActivity.class);
+            if (UnityLauncher.disponible()) {
+                // Juego de Unity dentro de la app, con el jugador que ha iniciado sesión
+                var jugar = Ui.button(this, "Jugar");
+                jugar.setOnClickListener(v -> UnityLauncher.abrir(this, SessionStore.playerId(this)));
+                page.addView(jugar);
+                addButton(page, "Mapa de niveles (versión Android)", LevelsActivity.class);
+            } else {
+                addButton(page, "Jugar (mapa de niveles)", LevelsActivity.class);
+            }
             addButton(page, "Tienda", StoreActivity.class);
             addButton(page, "Mi perfil e historial", ProfileActivity.class);
             addButton(page, "Ranking", RankingActivity.class);
