@@ -1,3 +1,5 @@
 plugins {
     id 'com.android.application' version '8.6.1' apply false
+    // El módulo del juego de Unity (unityLibrary) es una librería de Android
+    id 'com.android.library' version '8.6.1' apply false
 }

@@ -22,4 +22,9 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'com.squareup.retrofit2:retrofit:2.11.0'
     implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
+
+    // Juego de Unity, solo si se ha exportado (ver settings.gradle)
+    if (findProject(':unityLibrary') != null) {
+        implementation project(':unityLibrary')
+    }
 }
