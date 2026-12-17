@@ -95,6 +95,30 @@ Los datos se guardan en **MariaDB** a través del ORM propio con DAO: ver [docs/
 Despliegue en la máquina de producción: [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 Las rutas de la API están en [docs/API.md](docs/API.md).
 
+---
+
+## Mínimo 2 DSA — Insignias de usuario (Badges)
+
+### Qué está implementado
+* **Backend (`GET /dsaApp/user/{id}/badges`):**
+  * Modelo `Badge.java` (`backend/src/main/java/edu/upc/dsa/domain/models/Badge.java`) con los campos `name` y `avatar`.
+  * Servicio REST `BadgesService.java` (`backend/src/main/java/edu/upc/dsa/services/BadgesService.java`) que devuelve una lista dummy de insignias en formato JSON (sin base de datos).
+* **Android (Cliente con Retrofit):**
+  * Modelo `Badge.java` (`android/app/src/main/java/es/examrush/android/Badge.java`).
+  * Nuevo método `getBadges` en `ApiService.java` utilizando **Retrofit**.
+  * Nueva pantalla `BadgesActivity.java` registrada en `AndroidManifest.xml`, que muestra el listado de insignias y descarga las imágenes de avatar de forma asíncrona con Java estándar (`BitmapFactory`, sin librerías externas).
+  * Botón **"Ver insignias"** añadido en `ProfileActivity.java` para navegar a `BadgesActivity`.
+  * `ApiClient.java` configurado a `http://10.0.2.2:8080/dsaApp/` para conectar desde el emulador al backend local.
+
+### Qué funciona
+* El endpoint `GET /dsaApp/user/xxxxxx/badges` responde correctamente con **HTTP 200** y el JSON esperado en **Swagger UI**.
+* La consola de **IntelliJ IDEA** registra la llegada de las peticiones `GET /user/{id}/badges`.
+* La aplicación Android llama a la API REST mediante **Retrofit**, muestra el botón en el perfil y carga la lista de insignias junto con sus imágenes.
+* Todo el código está subido al repositorio Git del fork (`danielalmagro-web/Minimo2`).
+
+### Qué queda pendiente
+* Conectar el endpoint de insignias a la base de datos real (actualmente devuelve datos dummy tal como pide el enunciado).
+* En caso de desplegar en el servidor remoto de la asignatura, restaurar la URL base de producción en `ApiClient.java`.
 ## GitHub Actions
 
 `.github/workflows/backend.yml` arranca un MariaDB, ejecuta `schema.sql` y `mvn test` en `backend/`;
