@@ -23,4 +23,7 @@ public interface ApiService {
     @GET("niveles") Call<List<Nivel>> levels();
     @GET("jugadores/{id}/progreso") Call<Progreso> progress(@Path("id") long id);
     @GET("ranking") Call<List<Ranking>> ranking(@Query("limite") int limit);
+    @GET("user/{id}/badges")
+    Call<List<Badge>> getBadges(@Path("id") String id);
+
 }

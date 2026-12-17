@@ -28,6 +28,13 @@ public class ProfileActivity extends AppCompatActivity {
         }
         LinearLayout page = Ui.page(this); page.addView(Ui.text(this, "Mi perfil e historial"));
         var back = Ui.button(this, "Volver"); page.addView(back); back.setOnClickListener(v -> finish());
+        var badgesBtn = Ui.button(this, "Ver insignias");
+        page.addView(badgesBtn);
+        badgesBtn.setOnClickListener(v -> {
+            Intent intent = new Intent(ProfileActivity.this, BadgesActivity.class);
+            intent.putExtra("USER_ID", String.valueOf(playerId));
+            startActivity(intent);
+        });
         ScrollView scroll = new ScrollView(this); rows = new LinearLayout(this); rows.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(rows, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         page.addView(scroll); setContentView(page); load();

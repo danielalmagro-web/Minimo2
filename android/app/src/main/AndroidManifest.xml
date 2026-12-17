@@ -14,6 +14,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
         <activity android:name=".MainActivity" android:exported="false" />
+        <activity android:name=".BadgesActivity" />
 
         <!-- Juego de Unity (módulo unityLibrary, si se ha exportado). Va en su propio proceso para que al
              salir del juego no se cierre la app, y sin icono propio: se abre con el botón Jugar. -->
